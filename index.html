@@ -3,586 +3,613 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0d1c">
+<meta name="theme-color" content="#faf7f0">
 <meta name="format-detection" content="telephone=no">
-<title>给你</title>
+<title>我们的空间</title>
 <style>
-  * { box-sizing: border-box; }
+  :root {
+    color-scheme: light;
+    --bg: #faf7f0;
+    --stage: #faf7f0;
+    --card: #fffdf9;
+    --line: #ded8cb;
+    --text: #2f2d2a;
+    --text2: #5f5a53;
+    --muted: #8a847a;
+    --faint: #b3ada2;
+    --accent: #c8456f;
+    --accent-soft: #fbe7ef;
+    --warm: #a8643a;
+    --field: #fffdf9;
+    --navbg: #f4efe6;
+    --topbg: #faf7f0;
+  }
+  body.dark {
+    color-scheme: dark;
+    --bg: #1b1a19;
+    --stage: #1b1a19;
+    --card: #242220;
+    --line: #3b3835;
+    --text: #f2ede6;
+    --text2: #cfc9c0;
+    --muted: #9a938a;
+    --faint: #6e6861;
+    --accent: #f58cb0;
+    --accent-soft: rgba(245,140,176,.15);
+    --warm: #e0ae7d;
+    --field: #2a2724;
+    --navbg: #22201e;
+    --topbg: #1b1a19;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    overflow: hidden;
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
     -webkit-text-size-adjust: 100%;
-    -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-    overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text); background: var(--bg);
   }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    color: #fff;
-    background: #0a0d1c;
+  .stage { position: relative; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: var(--stage); }
+  .top {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+    padding: calc(18px + env(safe-area-inset-top)) 18px 12px;
+    text-align: center; background: var(--topbg); border-bottom: 1px solid var(--line);
   }
-  .stage {
-    position: relative;
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    background: radial-gradient(ellipse 130% 85% at 50% 34%, #2c2247 0%, #18203c 46%, #0a0d1c 100%);
+  .top .heart { font-size: 11px; color: var(--muted); }
+  .top h1 { margin: 5px 0 3px; font-size: 17px; font-weight: 500; }
+  .top .together { font-size: 12px; color: var(--muted); }
+  .top .together b { color: var(--accent); font-size: 14px; font-weight: 500; }
+  .theme {
+    position: absolute; right: 15px; top: calc(15px + env(safe-area-inset-top));
+    width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%;
+    background: var(--card); color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
   }
-  .glow {
-    position: absolute;
-    left: 50%;
-    top: 40%;
-    width: 130vw;
-    height: 130vw;
-    transform: translate3d(-50%, -50%, 0);
-    background: radial-gradient(circle, rgba(255, 145, 180, .17) 0%, rgba(255, 145, 180, 0) 62%);
-    opacity: .85;
-    animation: breathe 7s ease-in-out infinite;
-    transition: opacity 1.4s ease;
-    pointer-events: none;
+  .theme svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  main {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 2;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(92px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
   }
-  body.light-on .glow {
-    opacity: 1;
-    background: radial-gradient(circle, rgba(255, 205, 175, .34) 0%, rgba(255, 170, 190, 0) 68%);
+  .view { display: none; }
+  .view.on { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 16px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 500; color: var(--accent); }
+  .counter { text-align: center; padding: 22px 10px 18px; }
+  .counter .num { font-size: 54px; font-weight: 500; line-height: 1; color: var(--accent); }
+  .counter .unit { font-size: 13px; color: var(--muted); margin-left: 5px; }
+  .counter .clock { margin-top: 12px; font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .counter .since { margin-top: 10px; font-size: 11px; color: var(--muted); }
+  .counter .since span { color: var(--warm); border-bottom: 1px dashed var(--faint); cursor: pointer; }
+  .row { display: flex; gap: 9px; align-items: center; }
+  input, textarea, select {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--field); color: var(--text);
+    padding: 10px 11px; font-size: 14px; font-family: inherit;
+    -webkit-user-select: text; user-select: text; outline: none;
   }
-  @keyframes breathe {
-    0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); }
-    50%      { transform: translate3d(-50%, -50%, 0) scale(1.13); }
-  }
-  .stars { position: absolute; inset: 0; pointer-events: none; }
-  .star {
-    position: absolute;
-    border-radius: 50%;
-    background: #ffdce6;
-    box-shadow: 0 0 6px rgba(255, 190, 215, .75);
-    opacity: 0;
-    animation: drift linear infinite;
-  }
-  @keyframes drift {
-    0%   { transform: translate3d(0, 24px, 0); opacity: 0; }
-    20%  { opacity: .55; }
-    80%  { opacity: .32; }
-    100% { transform: translate3d(10px, -80px, 0); opacity: 0; }
-  }
-  .brand {
-    position: absolute;
-    top: calc(24px + env(safe-area-inset-top));
-    left: 0;
-    right: 0;
-    text-align: center;
-    z-index: 3;
-    color: rgba(255, 255, 255, .42);
-    pointer-events: none;
-  }
-  .brand svg {
-    width: 14px;
-    height: 14px;
-    fill: #ff8fae;
-    opacity: .8;
-    vertical-align: -2px;
-    margin-right: 7px;
-    animation: beat 2.6s ease-in-out infinite;
-  }
-  .brand span { font-size: 12px; letter-spacing: .24em; }
-  @keyframes beat {
-    0%, 100% { transform: scale(1); }
-    15%      { transform: scale(1.18); }
-    30%      { transform: scale(1); }
-    45%      { transform: scale(1.12); }
-  }
-  .lyrics {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    z-index: 2;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 74%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 74%, transparent 100%);
-  }
-  .lyrics-inner {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    padding-left: 26px;
-    padding-right: 26px;
-    transition: transform .85s cubic-bezier(.22, .61, .36, 1);
-    will-change: transform;
-  }
-  .line {
-    min-height: 66px;
-    padding: 8px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    font-size: clamp(19px, 5vw, 27px);
-    font-weight: 400;
-    line-height: 1.5;
-    letter-spacing: .02em;
-    color: rgba(226, 220, 240, .55);
-    opacity: .08;
-    transform: scale(.9);
-    transition: opacity .7s ease, transform .7s ease, color .7s ease, text-shadow .7s ease;
-    cursor: pointer;
-  }
-  .txt { min-width: 0; max-width: 100%; }
-  .line.far  { opacity: .07;  transform: scale(.88); }
-  .line.mid  { opacity: .2;   transform: scale(.92); }
-  .line.near { opacity: .42;  transform: scale(.96); }
-  .line.active {
-    opacity: 1;
-    transform: scale(1.06);
-    color: #fff2f5;
-    font-weight: 500;
-    text-shadow: 0 0 28px rgba(255, 155, 190, .55);
-  }
-  body.light-on .line.active {
-    color: #fff6ec;
-    text-shadow: 0 0 34px rgba(255, 205, 165, .7);
-  }
-  .player {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 3;
-    padding: 0 26px calc(16px + env(safe-area-inset-bottom));
-  }
-  .progress { display: flex; align-items: center; gap: 12px; }
-  .time {
-    width: 38px;
-    flex: 0 0 38px;
-    font-size: 11px;
-    color: rgba(255, 255, 255, .4);
-    font-variant-numeric: tabular-nums;
-  }
-  .time.total { text-align: right; }
-  .bar-wrap {
-    flex: 1;
-    min-width: 0;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    touch-action: none;
-    cursor: pointer;
-  }
-  .bar {
-    position: relative;
-    width: 100%;
-    height: 2px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, .16);
-  }
-  .fill {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: 2px;
-    background: #ff8fae;
-    box-shadow: 0 0 8px rgba(255, 143, 174, .6);
-    transform: scaleX(0);
-    transform-origin: left center;
-  }
-  .dot {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 9px;
-    height: 9px;
-    margin: -4.5px 0 0 -4.5px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 10px rgba(255, 155, 190, .9);
-  }
-  .controls {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 46px;
-    margin-top: 12px;
-  }
+  textarea { resize: none; min-height: 74px; line-height: 1.6; }
+  input::placeholder, textarea::placeholder { color: var(--faint); }
   .btn {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: rgba(255, 255, 255, .72);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent);
+    padding: 10px 15px; font-size: 13px; font-family: inherit;
+    cursor: pointer; white-space: nowrap;
   }
-  .btn:active { opacity: .55; }
-  .btn svg { width: 24px; height: 24px; fill: currentColor; display: block; }
-  .btn-main {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .12);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    color: #fff;
+  .btn:active { opacity: .6; }
+  .filebtn {
+    position: relative; display: block; width: 100%;
+    border: 1px dashed var(--line); border-radius: 8px;
+    padding: 11px; font-size: 12px; color: var(--muted);
+    text-align: center; overflow: hidden; cursor: pointer;
   }
-  .btn-main svg { width: 25px; height: 25px; }
-  .hint {
-    margin-top: 16px;
-    text-align: center;
-    font-size: 11px;
-    letter-spacing: .06em;
-    color: rgba(255, 255, 255, .3);
+  .filebtn input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .seg { display: flex; gap: 6px; margin-bottom: 10px; }
+  .seg button {
+    flex: 1; border: 1px solid var(--line); border-radius: 7px; padding: 7px;
+    background: transparent; color: var(--muted); font-size: 12px; font-family: inherit; cursor: pointer;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .glow, .star, .brand svg { animation: none; }
-    .star { opacity: .3; }
-    .lyrics-inner, .line { transition-duration: .01ms; }
+  .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .item {
+    position: relative; background: var(--card); border: 1px solid var(--line);
+    border-radius: 9px; padding: 12px 13px; margin-bottom: 9px;
   }
+  .item .meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+  .item .meta .who { color: var(--accent); }
+  .item .body { font-size: 14px; line-height: 1.65; word-break: break-word; white-space: pre-wrap; }
+  .item .del { position: absolute; right: 8px; top: 8px; border: 0; background: none; color: var(--faint); font-size: 17px; cursor: pointer; padding: 2px 6px; }
+  .empty { text-align: center; color: var(--faint); font-size: 12px; padding: 24px 8px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .photo { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--card); }
+  .photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .photo .cap { font-size: 11px; color: var(--muted); padding: 6px 8px; }
+  .photo .del { position: absolute; right: 5px; top: 5px; border: 0; border-radius: 50%; width: 23px; height: 23px; background: rgba(0,0,0,.5); color: #fff; font-size: 15px; cursor: pointer; }
+  .ann { display: flex; align-items: center; gap: 12px; }
+  .ann .days { min-width: 60px; text-align: center; }
+  .ann .days b { display: block; font-size: 21px; font-weight: 500; color: var(--accent); }
+  .ann .days small { font-size: 10px; color: var(--muted); }
+  .ann .info { flex: 1; min-width: 0; }
+  .ann .info b { font-size: 14px; font-weight: 500; }
+  .ann .info small { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .memo img { width: 100%; border-radius: 7px; margin-top: 9px; display: block; }
+  .memo h3 { margin: 0 0 5px; font-size: 15px; font-weight: 500; }
+  .memo p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text2); white-space: pre-wrap; word-break: break-word; }
+  .tip { font-size: 11px; color: var(--faint); margin-top: 8px; line-height: 1.6; }
+  .legacy-card { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 9px; padding: 14px; margin-bottom: 12px; }
+  .legacy-card .date { font-size: 11px; color: var(--accent); }
+  .legacy-card h3 { margin: 5px 0 10px; font-size: 15px; font-weight: 500; }
+  .legacy-mask { position: absolute; inset: 0; z-index: 30; display: none; background: #000; }
+  .legacy-mask.on { display: block; }
+  .legacy-mask iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .legacy-mask .close {
+    position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); z-index: 2;
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(0,0,0,.5); color: #fff; font-size: 20px; cursor: pointer;
+  }
+  nav {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+    display: flex; padding: 7px 9px calc(7px + env(safe-area-inset-bottom));
+    background: var(--navbg); border-top: 1px solid var(--line);
+  }
+  nav button {
+    flex: 1; border: 0; background: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 10px; font-family: inherit; cursor: pointer; padding: 5px 0;
+  }
+  nav button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  nav button.on { color: var(--accent); }
+  .mask {
+    position: absolute; inset: 0; z-index: 20; display: none;
+    background: rgba(0,0,0,.9); align-items: center; justify-content: center; padding: 24px;
+  }
+  .mask.on { display: flex; }
+  .mask img { max-width: 100%; max-height: 76vh; border-radius: 8px; }
 </style>
 </head>
 <body>
-<div class="stage" id="stage">
+<div class="stage">
   <div class="glow"></div>
-  <div class="stars" id="stars"></div>
-
-  <div class="brand">
-    <svg viewBox="0 0 24 24"><path d="M12 20.7l-1.1-1C5.1 14.5 2 11.7 2 8.4 2 5.8 4 3.8 6.6 3.8c1.5 0 3 .7 3.9 1.9.9-1.2 2.4-1.9 3.9-1.9C17 3.8 19 5.8 19 8.4c0 3.3-3.1 6.1-8.9 11.3l-1.1 1z"/></svg>
-    <span>给你</span>
+  <div class="top">
+    <div class="heart">从 2026.11.12 开始</div>
+    <h1>我们的空间</h1>
+    <button class="theme" id="themeBtn" aria-label="切换深浅色"></button>
+    <div class="together">在一起 <b id="topDays">0</b> 天</div>
   </div>
 
-  <div class="lyrics" id="lyrics">
-    <div class="lyrics-inner" id="inner"></div>
-  </div>
-
-  <div class="player">
-    <div class="progress">
-      <span class="time" id="cur">00:00</span>
-      <div class="bar-wrap" id="barWrap">
-        <div class="bar">
-          <div class="fill" id="fill"></div>
-          <div class="dot" id="dot"></div>
+  <main>
+    <section class="view on" id="v-home">
+      <div class="card counter">
+        <div><span class="num" id="days">0</span><span class="unit">天</span></div>
+        <div class="clock" id="clock">00 : 00 : 00</div>
+        <div class="since">从 <span id="since">2026-11-12</span> 开始 · 点一下可改</div>
+      </div>
+      <div class="card">
+        <h2>我们的小记录</h2>
+        <div class="row" style="justify-content:space-between;font-size:13px;color:var(--muted)">
+          <span>悄悄话 <b id="cNotes" style="color:var(--accent)">0</b></span>
+          <span>照片 <b id="cPhotos" style="color:var(--accent)">0</b></span>
+          <span>纪念日 <b id="cAnns" style="color:var(--accent)">0</b></span>
+          <span>回忆 <b id="cMemos" style="color:var(--warm)">0</b></span>
         </div>
       </div>
-      <span class="time total" id="total">00:00</span>
-    </div>
-    <div class="controls">
-      <button class="btn" id="prev" aria-label="上一句">
-        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5L9 12l11 7z"/></svg>
-      </button>
-      <button class="btn btn-main" id="play" aria-label="播放或暂停"></button>
-      <button class="btn" id="next" aria-label="下一句">
-        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
-      </button>
-    </div>
-    <div class="hint" id="hint">轻点歌词可以跳到那一句</div>
+    </section>
+
+    <section class="view" id="v-notes">
+      <div class="card">
+        <h2>说一句悄悄话</h2>
+        <div class="seg">
+          <button class="on" data-who="我">我说的</button>
+          <button data-who="她">她说的</button>
+        </div>
+        <textarea id="noteText" placeholder="想说就说，不用修饰……"></textarea>
+        <div class="row" style="margin-top:10px;justify-content:flex-end">
+          <button class="btn" id="noteAdd">放进去</button>
+        </div>
+      </div>
+      <div id="noteList"></div>
+    </section>
+
+    <section class="view" id="v-photos">
+      <div class="card">
+        <h2>贴一张照片</h2>
+        <label class="filebtn">选择照片（可多选）<input type="file" id="photoFile" accept="image/*" multiple></label>
+        <input type="text" id="photoCap" placeholder="写一句说明（可不写）" style="margin-top:9px">
+        <div class="row" style="margin-top:10px;justify-content:flex-end">
+          <button class="btn" id="photoAdd">贴上去</button>
+        </div>
+        <div class="tip">照片会自动缩小一点，点开可以放大看。</div>
+      </div>
+      <div class="grid" id="photoList"></div>
+    </section>
+
+    <section class="view" id="v-anns">
+      <div class="card">
+        <h2>记一个日子</h2>
+        <input type="text" id="annTitle" placeholder="比如：确定关系纪念日">
+        <input type="date" id="annDate" style="margin-top:9px">
+        <div class="seg" style="margin-top:9px">
+          <button class="on" data-repeat="1">每年都过</button>
+          <button data-repeat="0">只这一次</button>
+        </div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn" id="annAdd">记下来</button>
+        </div>
+      </div>
+      <div id="annList"></div>
+    </section>
+
+    <section class="view" id="v-memos">
+      <div class="card">
+        <h2>收进一段回忆</h2>
+        <input type="text" id="memoTitle" placeholder="给这段回忆起个名字">
+        <div class="row" style="margin-top:9px">
+          <input type="date" id="memoDate">
+          <input type="text" id="memoPlace" placeholder="地点（可不写）">
+        </div>
+        <textarea id="memoText" placeholder="那天发生了什么……" style="margin-top:9px"></textarea>
+        <label class="filebtn" style="margin-top:9px">加一张图片（可不选）<input type="file" id="memoFile" accept="image/*"></label>
+        <div class="row" style="margin-top:10px;justify-content:flex-end">
+          <button class="btn" id="memoAdd">收起来</button>
+        </div>
+      </div>
+      <div class="legacy-card">
+        <div class="date">2026-11-12</div>
+        <h3>第一次表白</h3>
+        <button class="btn" id="openLegacy">重看那一页</button>
+      </div>
+      <div id="memoList"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9h-6v-6h-6v6H3z"/></svg>时光</button>
+    <button data-v="notes"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>悄悄话</button>
+    <button data-v="photos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>照片墙</button>
+    <button data-v="anns"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>纪念日</button>
+    <button data-v="memos"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg>回忆集</button>
+  </nav>
+
+  <div class="mask" id="mask"><img id="maskImg" alt="照片"></div>
+  <div class="legacy-mask" id="legacyMask">
+    <button class="close" id="closeLegacy" aria-label="关闭">×</button>
+    <iframe id="legacyFrame" title="那一天"></iframe>
   </div>
-
 </div>
-
-<audio id="bgm" src="bgm.mp3" preload="auto"></audio>
 
 <script>
 (function () {
   "use strict";
 
-  var ICON_PAUSE  = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
-  var ICON_PLAY   = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-  var ICON_REPLAY = '<svg viewBox="0 0 24 24"><path d="M12 4V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z"/></svg>';
-  var HINT = "轻点歌词可以跳到那一句";
+  var KEY = "couple-space-v1";
+  var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [] };
+  var who = "我", repeat = true, pendingMemoImage = null;
 
-  // 原文逐行照搬，空字符串表示段落间的停顿（只走时间，不显示歌词）。
-  var RAW = [
-    ["", 1.4],
-    ["诶诶诶", 2.8],
-    ["你竟然扫描了这个二维码", 4.2],
-    ["其实这不是歌词哦", 3.6],
-    ["", 2.6],
-    ["我猜", 2.8],
-    ["你今天特别想听到那四个字", 4.4],
-    ["可是我想说的", 3.4],
-    ["不仅仅是“生日快乐”啊", 4.0],
-    ["", 1.8],
-    ["可是捏", 2.6],
-    ["心脏到嘴仅仅30厘米", 4.2],
-    ["我却开不了口呜呜", 3.6],
-    ["", 1.8],
-    ["所以", 2.6],
-    // 这三句共用同一束暖光，直到后面的间奏结束才慢慢收回去。
-    ["请把这张贺卡对准强光吧", 4.6, "light"],
-    ["正面留白的地方", 4.0, "light"],
-    ["就是我没说出的另外四个字（嘻嘻）", 4.8, "light"],
-    ["", 1.8],
-    ["卡面太小，", 3.2],
-    ["身不由己……", 3.6],
-    ["行间太密，", 3.2],
-    ["心事难藏……", 4.4],
-    ["嘻嘻……", 2.8],
-    ["", 3.6]
-  ];
+  // ===== 数据层 =====
+  // 想让两个人真正共享数据：在腾讯云 CloudBase 建好环境后，把环境 ID 填进 CLOUD_ENV，
+  // 再建 4 个集合 notes / photos / anns / memos（权限设为所有用户可读写）。
+  // 不填 CLOUD_ENV 就一直是本地单机版，逻辑完全一样。
+  var CLOUD_ENV = "";
+  var CLOUD_SETS = { notes: "notes", photos: "photos", anns: "anns", memos: "memos" };
+  var cloudApp = null, cloudOK = false;
 
-  // 全篇总时长；想再快或再慢只改这一个数，各行与停顿会等比缩放。
-  var TARGET_SECONDS = 45;
-  var rawTotal = 0;
-  for (var r = 0; r < RAW.length; r++) rawTotal += RAW[r][1];
-  var scale = TARGET_SECONDS / rawTotal;
-
-  var lines = [];
-  var cursor = 0;
-  for (var i = 0; i < RAW.length; i++) {
-    var text = RAW[i][0], dur = RAW[i][1] * scale;
-    if (text) lines.push({ text: text, start: cursor, end: cursor + dur, tag: RAW[i][2] || "" });
-    cursor += dur;
+  function loadSdk(cb) {
+    if (!CLOUD_ENV) return cb(false);
+    if (typeof cloudbase !== "undefined") return cb(true);
+    var sc = document.createElement("script");
+    sc.src = "https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.5.0/cloudbase.full.js";
+    sc.onload = function () { cb(true); };
+    sc.onerror = function () { cb(false); };
+    document.head.appendChild(sc);
   }
-  var total = TARGET_SECONDS;
-
-  var stage    = document.getElementById("stage");
-  var lyrics   = document.getElementById("lyrics");
-  var inner    = document.getElementById("inner");
-  var fill     = document.getElementById("fill");
-  var dot      = document.getElementById("dot");
-  var curEl    = document.getElementById("cur");
-  var totalEl  = document.getElementById("total");
-  var playBtn  = document.getElementById("play");
-  var prevBtn  = document.getElementById("prev");
-  var nextBtn  = document.getElementById("next");
-  var barWrap  = document.getElementById("barWrap");
-  var hintEl   = document.getElementById("hint");
-  var stars    = document.getElementById("stars");
-  var audio    = document.getElementById("bgm");
-
-  var rowEls = [];
-  for (var j = 0; j < lines.length; j++) {
-    (function (line) {
-      var el = document.createElement("div");
-      el.className = "line";
-      var span = document.createElement("span");
-      span.className = "txt";
-      span.textContent = line.text;
-      el.appendChild(span);
-      el.addEventListener("click", function () {
-        elapsed = line.start + 0.02;
-        isEnded = false;
-        hintEl.textContent = HINT;
-        updateButton();
-        render(elapsed, true);
-        syncAudio();
-      });
-      inner.appendChild(el);
-      rowEls.push(el);
-    })(lines[j]);
+  function initCloud() {
+    if (!CLOUD_ENV || typeof cloudbase === "undefined") return false;
+    try { cloudApp = cloudbase.init({ env: CLOUD_ENV }); cloudOK = true; }
+    catch (e) { cloudOK = false; }
+    return cloudOK;
+  }
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(DB)); }
+    catch (e) { alert("本地空间存不下了，接上云之后就没有这个限制了。"); }
   }
 
-  for (var k = 0; k < 16; k++) {
-    var s = document.createElement("i");
-    s.className = "star";
-    var size = 1.5 + Math.random() * 2.5;
-    s.style.left = (Math.random() * 100) + "%";
-    s.style.top = (18 + Math.random() * 82) + "%";
-    s.style.width = size + "px";
-    s.style.height = size + "px";
-    s.style.animationDuration = (9 + Math.random() * 12) + "s";
-    s.style.animationDelay = (-Math.random() * 20) + "s";
-    stars.appendChild(s);
-  }
-
-  // 访问 index.html?t=20 可直接从指定秒数开始，方便预览任意一句。
-  var startParam = parseFloat((window.location.search.match(/[?&]t=([\d.]+)/) || [])[1]);
-  var elapsed = (!isNaN(startParam)) ? Math.max(0, Math.min(total, startParam)) : 0;
-  // 调试用：index.html?w=390 可把舞台固定成指定宽度，在桌面预览窄屏效果。
-  var widthParam = parseFloat((window.location.search.match(/[?&]w=(\d+)/) || [])[1]);
-  if (widthParam > 0) stage.style.width = widthParam + "px";
-
-  // iOS 不允许自动播放音频，由底部播放键启动；歌词先静止等她按下去。
-  var playing = false;
-  var started = false;
-  var isEnded = false;
-  var dragging = false;
-  var lastTs = 0;
-  var lastIdx = -1;
-  var lastRendered = -1;
-
-  function fmt(t) {
-    var m = Math.floor(t / 60), s = Math.floor(t % 60);
-    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-  }
-
-  function indexAt(t) {
-    var lo = 0, hi = lines.length - 1, ans = 0;
-    while (lo <= hi) {
-      var mid = (lo + hi) >> 1;
-      if (lines[mid].start <= t) { ans = mid; lo = mid + 1; }
-      else hi = mid - 1;
-    }
-    return ans;
-  }
-
-  function styleLines(idx) {
-    for (var i = 0; i < rowEls.length; i++) {
-      var d = Math.abs(i - idx);
-      var el = rowEls[i];
-      el.className = "line" + (d === 0 ? " active" : d === 1 ? " near" : d === 2 ? " mid" : " far");
-    }
-    document.body.classList.toggle("light-on", lines[idx].tag === "light");
-  }
-
-  function scrollTo(idx) {
-    var el = rowEls[idx];
-    var offset = el.offsetTop + el.offsetHeight / 2 - lyrics.clientHeight / 2 + 42;
-    inner.style.transform = "translate3d(0," + (-offset) + "px,0)";
-  }
-
-  function render(t, force) {
-    var idx = indexAt(t);
-    if (force || idx !== lastIdx) {
-      styleLines(idx);
-      scrollTo(idx);
-      lastIdx = idx;
-    }
-    var ratio = Math.max(0, Math.min(1, t / total));
-    fill.style.transform = "scaleX(" + ratio + ")";
-    dot.style.left = (ratio * 100) + "%";
-    curEl.textContent = fmt(t);
-  }
-
-  function layout() {
-    var half = lyrics.clientHeight / 2;
-    inner.style.paddingTop = half + "px";
-    inner.style.paddingBottom = half + "px";
-    render(elapsed, true);
-  }
-
-  function updateButton() {
-    playBtn.innerHTML = isEnded ? ICON_REPLAY : (playing ? ICON_PAUSE : ICON_PLAY);
-  }
-
-  // 音乐比歌词短，最后几秒是留给文字的静默。
-  function audioDuration() {
-    return (audio && isFinite(audio.duration) && audio.duration > 0) ? audio.duration : 40.81;
-  }
-
-  function startPlayback() {
-    try {
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () {});
-    } catch (e) {}
-  }
-
-  function playAudio() {
-    if (!started || !audio || elapsed >= audioDuration()) return;
-    try { audio.currentTime = Math.max(0, elapsed); } catch (e) {}
-    startPlayback();
-  }
-
-  function syncAudio() {
-    if (!started || !audio) return;
-    if (elapsed >= audioDuration()) { audio.pause(); return; }
-    try { audio.currentTime = Math.max(0, elapsed); } catch (e) {}
-    if (playing) startPlayback();
-  }
-
-  function seek(x) {
-    var rect = barWrap.getBoundingClientRect();
-    var ratio = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
-    elapsed = ratio * total;
-    isEnded = false;
-    hintEl.textContent = HINT;
-    updateButton();
-    render(elapsed, true);
-  }
-
-  playBtn.addEventListener("click", function () {
-    if (isEnded) {
-      elapsed = 0;
-      isEnded = false;
-      started = true;
-      playing = true;
-      hintEl.textContent = HINT;
-      updateButton();
-      render(elapsed, true);
-      playAudio();
-      return;
-    }
-    if (!started) {
-      started = true;
-      playing = true;
-      updateButton();
-      playAudio();
-      return;
-    }
-    playing = !playing;
-    updateButton();
-    if (playing) playAudio();
-    else if (audio) audio.pause();
-  });
-
-  prevBtn.addEventListener("click", function () {
-    var idx = indexAt(elapsed);
-    var target = (elapsed - lines[idx].start > 1.2) ? idx : Math.max(0, idx - 1);
-    elapsed = lines[target].start + 0.02;
-    isEnded = false;
-    hintEl.textContent = HINT;
-    updateButton();
-    render(elapsed, true);
-    syncAudio();
-  });
-
-  nextBtn.addEventListener("click", function () {
-    var idx = Math.min(lines.length - 1, indexAt(elapsed) + 1);
-    elapsed = lines[idx].start + 0.02;
-    isEnded = false;
-    hintEl.textContent = HINT;
-    updateButton();
-    render(elapsed, true);
-    syncAudio();
-  });
-
-  barWrap.addEventListener("touchstart", function (e) {
-    dragging = true;
-    seek(e.touches[0].clientX);
-    e.preventDefault();
-  }, { passive: false });
-  barWrap.addEventListener("touchmove", function (e) {
-    if (dragging) { seek(e.touches[0].clientX); e.preventDefault(); }
-  }, { passive: false });
-  barWrap.addEventListener("touchend", function () { dragging = false; syncAudio(); }, { passive: true });
-  barWrap.addEventListener("touchcancel", function () { dragging = false; syncAudio(); }, { passive: true });
-  barWrap.addEventListener("mousedown", function (e) { dragging = true; seek(e.clientX); });
-  window.addEventListener("mousemove", function (e) { if (dragging) seek(e.clientX); });
-  window.addEventListener("mouseup", function () { if (dragging) { dragging = false; syncAudio(); } });
-
-  window.addEventListener("resize", layout);
-  window.addEventListener("orientationchange", function () { setTimeout(layout, 220); });
-
-  function frame(ts) {
-    if (!lastTs) lastTs = ts;
-    // 切到后台再回来时 rAF 会暂停，限制单帧步长避免歌词一次跳好几行。
-    var dt = Math.min((ts - lastTs) / 1000, 0.25);
-    lastTs = ts;
-    if (playing && !dragging) {
-      elapsed += dt;
-      if (elapsed >= total) {
-        elapsed = total;
-        playing = false;
-        isEnded = true;
-        hintEl.textContent = "再听一遍";
-        updateButton();
+  var Store = {
+    async loadAll() {
+      if (cloudOK) {
+        try {
+          var db = cloudApp.database();
+          var out = {};
+          for (var k in CLOUD_SETS) {
+            var res = await db.collection(CLOUD_SETS[k]).get();
+            out[k] = res.data || [];
+          }
+          var room = await db.collection("room").doc("room").get();
+          if (room && room.data && room.data.start) out.start = room.data.start;
+          return out;
+        } catch (e) {}
       }
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var o = JSON.parse(raw), r = {};
+          for (var kk in DB) r[kk] = (o[kk] !== undefined && o[kk] !== null) ? o[kk] : DB[kk];
+          return r;
+        }
+      } catch (e) {}
+      return DB;
+    },
+    async put(kind, item) {
+      saveLocal();
+      if (!cloudOK) return;
+      try { await cloudApp.database().collection(CLOUD_SETS[kind]).doc(item.id).set(item); } catch (e) {}
+    },
+    async del(kind, id) {
+      saveLocal();
+      if (!cloudOK) return;
+      try { await cloudApp.database().collection(CLOUD_SETS[kind]).doc(id).remove(); } catch (e) {}
+    },
+    async putStart(v) {
+      saveLocal();
+      if (!cloudOK) return;
+      try { await cloudApp.database().collection("room").doc("room").set({ id: "room", start: v }); } catch (e) {}
     }
-    if (elapsed !== lastRendered) {
-      render(elapsed);
-      lastRendered = elapsed;
-    }
-    requestAnimationFrame(frame);
+  };
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function dayDiff(a, b) {
+    var x = new Date(a + "T00:00:00"), y = new Date(b + "T00:00:00");
+    return Math.round((y - x) / 86400000);
   }
 
-  totalEl.textContent = fmt(total);
-  updateButton();
-  layout();
-  requestAnimationFrame(frame);
+  function tick() {
+    var now = new Date();
+    var base = new Date(DB.start + "T00:00:00");
+    var ms = Math.max(0, now - base);
+    var d = Math.floor(ms / 86400000);
+    var h = Math.floor(ms % 86400000 / 3600000);
+    var m = Math.floor(ms % 3600000 / 60000);
+    var s = Math.floor(ms % 60000 / 1000);
+    document.getElementById("days").textContent = d;
+    document.getElementById("topDays").textContent = d;
+    document.getElementById("clock").textContent = pad(h) + " : " + pad(m) + " : " + pad(s);
+    document.getElementById("since").textContent = DB.start;
+  }
+
+  function renderNotes() {
+    var box = document.getElementById("noteList");
+    document.getElementById("cNotes").textContent = DB.notes.length;
+    if (!DB.notes.length) { box.innerHTML = '<div class="empty">还没有悄悄话，先说一句吧</div>'; return; }
+    box.innerHTML = DB.notes.slice().reverse().map(function (n) {
+      return '<div class="item"><button class="del" data-del-note="' + n.id + '">×</button>' +
+        '<div class="meta"><span class="who">' + esc(n.from) + '</span><span>' + esc(fmtTime(n.ts)) + '</span></div>' +
+        '<div class="body">' + esc(n.text) + '</div></div>';
+    }).join("");
+  }
+
+  function renderPhotos() {
+    var box = document.getElementById("photoList");
+    document.getElementById("cPhotos").textContent = DB.photos.length;
+    if (!DB.photos.length) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">照片墙还空着</div>'; return; }
+    box.innerHTML = DB.photos.slice().reverse().map(function (p) {
+      return '<div class="photo"><img src="' + p.src + '" data-big="' + p.id + '" alt="照片">' +
+        '<button class="del" data-del-photo="' + p.id + '">×</button>' +
+        (p.cap ? '<div class="cap">' + esc(p.cap) + '</div>' : '') + '</div>';
+    }).join("");
+  }
+
+  function nextDate(dateStr, yearly) {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var p = dateStr.split("-");
+    var d = new Date(today.getFullYear(), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    if (!yearly) return d;
+    if (d < today) d = new Date(today.getFullYear() + 1, parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    return d;
+  }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  function renderAnns() {
+    var box = document.getElementById("annList");
+    document.getElementById("cAnns").textContent = DB.anns.length;
+    if (!DB.anns.length) { box.innerHTML = '<div class="empty">还没有纪念日</div>'; return; }
+    var today = ymd(new Date());
+    box.innerHTML = DB.anns.slice().sort(function (a, b) {
+      return nextDate(a.date, a.yearly) - nextDate(b.date, b.yearly);
+    }).map(function (a) {
+      var nd = nextDate(a.date, a.yearly);
+      var diff = dayDiff(today, ymd(nd));
+      var label = diff === 0 ? "就是今天" : (diff > 0 ? "还有 " + diff + " 天" : "已过 " + (-diff) + " 天");
+      return '<div class="item"><button class="del" data-del-ann="' + a.id + '">×</button>' +
+        '<div class="ann"><div class="days"><b>' + Math.abs(diff) + '</b><small>' + (diff === 0 ? "今天" : "天") + '</small></div>' +
+        '<div class="info"><b>' + esc(a.title) + '</b><small>' + esc(a.date) + (a.yearly ? " · 每年" : "") + ' · ' + label + '</small></div></div></div>';
+    }).join("");
+  }
+
+  function renderMemos() {
+    var box = document.getElementById("memoList");
+    document.getElementById("cMemos").textContent = DB.memos.length;
+    if (!DB.memos.length) { box.innerHTML = '<div class="empty">回忆集还空着</div>'; return; }
+    box.innerHTML = DB.memos.slice().reverse().map(function (m) {
+      return '<div class="item memo"><button class="del" data-del-memo="' + m.id + '">×</button>' +
+        '<div class="meta">' + esc(m.date || "") + (m.place ? ' · ' + esc(m.place) : '') + '</div>' +
+        '<h3>' + esc(m.title) + '</h3>' + (m.text ? '<p>' + esc(m.text) + '</p>' : '') +
+        (m.img ? '<img src="' + m.img + '" data-big-memo="' + m.id + '" alt="回忆">' : '') + '</div>';
+    }).join("");
+  }
+
+  function renderAll() { tick(); renderNotes(); renderPhotos(); renderAnns(); renderMemos(); }
+
+  function boot() {
+    loadSdk(function (ok) {
+      if (ok) initCloud();
+      Store.loadAll().then(function (data) {
+        for (var k in data) if (data[k] !== undefined && data[k] !== null) DB[k] = data[k];
+        renderAll();
+      });
+    });
+  }
+
+  function compress(file, cb) {
+    var r = new FileReader();
+    r.onload = function (e) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width, h = img.height, max = 900;
+        if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+        else if (h > w && h > max) { w = Math.round(w * max / h); h = max; }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL("image/jpeg", 0.7));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  }
+
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("nav button").forEach(function (x) { x.classList.remove("on"); });
+      document.querySelectorAll(".view").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      document.getElementById("v-" + b.dataset.v).classList.add("on");
+      document.querySelector("main").scrollTop = 0;
+    });
+  });
+
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      b.parentNode.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      if (b.dataset.who) who = b.dataset.who;
+      if (b.dataset.repeat) repeat = b.dataset.repeat === "1";
+    });
+  });
+
+  document.getElementById("noteAdd").addEventListener("click", function () {
+    var el = document.getElementById("noteText");
+    var t = el.value.trim();
+    if (!t) return;
+    var note = { id: uid(), from: who, text: t, ts: Date.now() };
+    DB.notes.push(note);
+    el.value = ""; renderNotes(); Store.put("notes", note);
+  });
+
+  document.getElementById("photoAdd").addEventListener("click", function () {
+    var files = document.getElementById("photoFile").files;
+    if (!files.length) return;
+    var cap = document.getElementById("photoCap").value.trim();
+    var left = files.length;
+    for (var i = 0; i < files.length; i++) {
+      (function (f) {
+        compress(f, function (src) {
+          var ph = { id: uid(), src: src, cap: cap, ts: Date.now() };
+          DB.photos.push(ph);
+          left--;
+          renderPhotos();
+          Store.put("photos", ph);
+        });
+      })(files[i]);
+    }
+    document.getElementById("photoFile").value = "";
+    document.getElementById("photoCap").value = "";
+  });
+
+  document.getElementById("memoFile").addEventListener("change", function (e) {
+    var f = e.target.files[0];
+    if (!f) { pendingMemoImage = null; return; }
+    compress(f, function (src) { pendingMemoImage = src; });
+  });
+
+  document.getElementById("memoAdd").addEventListener("click", function () {
+    var title = document.getElementById("memoTitle").value.trim();
+    var text = document.getElementById("memoText").value.trim();
+    if (!title && !text) return;
+    var memo = {
+      id: uid(),
+      title: title || "一段回忆",
+      date: document.getElementById("memoDate").value,
+      place: document.getElementById("memoPlace").value.trim(),
+      text: text,
+      img: pendingMemoImage,
+      ts: Date.now()
+    };
+    DB.memos.push(memo);
+    ["memoTitle", "memoDate", "memoPlace", "memoText", "memoFile"].forEach(function (id) { document.getElementById(id).value = ""; });
+    pendingMemoImage = null;
+    renderMemos(); Store.put("memos", memo);
+  });
+
+  document.getElementById("annAdd").addEventListener("click", function () {
+    var title = document.getElementById("annTitle").value.trim();
+    var date = document.getElementById("annDate").value;
+    if (!title || !date) return;
+    var ann = { id: uid(), title: title, date: date, yearly: repeat };
+    DB.anns.push(ann);
+    document.getElementById("annTitle").value = "";
+    document.getElementById("annDate").value = "";
+    renderAnns(); Store.put("anns", ann);
+  });
+
+  document.getElementById("since").addEventListener("click", function () {
+    var v = window.prompt("我们在一起的第一天（YYYY-MM-DD）", DB.start);
+    if (v && /^\d{4}-\d{2}-\d{2}$/.test(v)) { DB.start = v; tick(); Store.putStart(v); }
+  });
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.dataset.delNote) { DB.notes = DB.notes.filter(function (x) { return x.id !== t.dataset.delNote; }); renderNotes(); Store.del("notes", t.dataset.delNote); }
+    if (t.dataset.delPhoto) { DB.photos = DB.photos.filter(function (x) { return x.id !== t.dataset.delPhoto; }); renderPhotos(); Store.del("photos", t.dataset.delPhoto); }
+    if (t.dataset.delAnn) { DB.anns = DB.anns.filter(function (x) { return x.id !== t.dataset.delAnn; }); renderAnns(); Store.del("anns", t.dataset.delAnn); }
+    if (t.dataset.delMemo) { DB.memos = DB.memos.filter(function (x) { return x.id !== t.dataset.delMemo; }); renderMemos(); Store.del("memos", t.dataset.delMemo); }
+    var big = t.dataset.big, bigMemo = t.dataset.bigMemo;
+    if (big || bigMemo) {
+      var src = big ? (DB.photos.filter(function (x) { return x.id === big; })[0] || {}).src
+                    : (DB.memos.filter(function (x) { return x.id === bigMemo; })[0] || {}).img;
+      if (src) { document.getElementById("maskImg").src = src; document.getElementById("mask").classList.add("on"); }
+    }
+    if (t.id === "mask") document.getElementById("mask").classList.remove("on");
+  });
+
+
+  var THEME_KEY = "couple-theme";
+  var SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+  var themeBtn = document.getElementById("themeBtn");
+  function applyTheme(t) {
+    document.body.classList.toggle("dark", t === "dark");
+    themeBtn.innerHTML = t === "dark" ? SUN : MOON;
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", t === "dark" ? "#1b1a19" : "#faf7f0");
+  }
+  var savedTheme = "light";
+  try { savedTheme = localStorage.getItem(THEME_KEY) || "light"; } catch (e) {}
+  applyTheme(savedTheme);
+  themeBtn.addEventListener("click", function () {
+    applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
+  });
+
+  var legacyMask = document.getElementById("legacyMask");
+  var legacyFrame = document.getElementById("legacyFrame");
+  document.getElementById("openLegacy").addEventListener("click", function () {
+    legacyFrame.src = "legacy-love.html";
+    legacyMask.classList.add("on");
+  });
+  document.getElementById("closeLegacy").addEventListener("click", function () {
+    legacyMask.classList.remove("on");
+    legacyFrame.src = "about:blank";
+  });
+  boot();
+  setInterval(tick, 1000);
 })();
 </script>
 </body>
