@@ -176,8 +176,7 @@
   }
   .gate-card .silk { font-size: 10px; color: var(--faint); letter-spacing: .08em; }
   .gate-card h2 { margin: 16px 0 3px; font-size: 17px; font-weight: 500; line-height: 1.7; }
-  .gate-card .hint { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  .gate-last { font-size: 11px; color: var(--faint); margin-bottom: 16px; }
+  .gate-card .hint { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
   .gate-card input { text-align: center; font-size: 16px; letter-spacing: .1em; }
   .gate-card .btn { width: 100%; margin-top: 10px; }
   .gate-msg { min-height: 34px; margin-top: 12px; font-size: 12px; color: var(--muted);
@@ -240,7 +239,7 @@
         <h2>说一句悄悄话</h2>
         <div class="who-line">
           <button class="who-tag" id="whoTag">wyh</button>
-          <span class="who-hint" id="whoTip">现在是你在说话</span>
+          <span class="who-hint" id="whoTip">现在是 wyh 在说话</span>
         </div>
         <textarea id="noteText" placeholder="想说就说，不用修饰……"></textarea>
         <div class="row" style="margin-top:10px;justify-content:flex-end">
@@ -323,7 +322,6 @@
     <div class="silk">PCB · 2026.11.12</div>
     <h2>将卡面对着光，<br>看到的字是？</h2>
     <div class="hint">（6 words）</div>
-    <div class="gate-last" id="gateLast"></div>
     <input type="text" id="gateInput" placeholder="输入你看到的字" autocomplete="off"
       autocapitalize="off" spellcheck="false" enterkeyhint="go">
     <button class="btn" id="gateGo">确认</button>
@@ -336,6 +334,22 @@
   "use strict";
 
   var KEY = "couple-space-v1";
+  // 版本戳：静态页面会被浏览器/微信缓存，用它判断自己是不是最新版。
+  // 版本变了就强制重载一次，避免她一直看着缓存里的旧页面。
+  var BUILD = "2026-12-13-1832";
+  (function checkBuild() {
+    try {
+      if (localStorage.getItem("couple-build") !== BUILD) {
+        localStorage.setItem("couple-build", BUILD);
+        if (location.protocol.indexOf("http") === 0 && location.search.indexOf("reload") < 0) {
+          var u = location.pathname + "?reload=" + Date.now();
+          location.replace(u);
+          return;
+        }
+      }
+    } catch (e) {}
+  })();
+
   var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [] };
   var who = "wyh", repeat = true, pendingMemoImage = null;
   try { who = localStorage.getItem(WHO_KEY) || "wyh"; } catch (e) {}
@@ -348,7 +362,7 @@
     var tp = document.getElementById("topWho");
     if (tp) tp.textContent = w;
     var wt = document.getElementById("whoTip");
-    if (wt) wt.textContent = who === "wyh" ? "现在是你在说话" : "现在是她在说话";
+    if (wt) wt.textContent = "现在是 " + who + " 在说话";
   }
 
   // ===== 数据层 =====
@@ -358,7 +372,7 @@
   var CLOUD_ENV = "developed-koi-d6gwb31hp9283399a";
   var CLOUD_KEY = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjZlY2ExYjA2LTcwOWEtNDQ2My04YzUxLWI5MzUzOTVhYTg3NSJ9.eyJpc3MiOiJodHRwczovL2RldmVsb3BlZC1rb2ktZDZnd2IzMWhwOTI4MzM5OWEuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6ImRldmVsb3BlZC1rb2ktZDZnd2IzMWhwOTI4MzM5OWEiLCJleHAiOjQxMDA4Mzc3MDMsImlhdCI6MTc5NzE1NDUwMywibm9uY2UiOiJReDczYllhbVJoR1pJWG04cEd3b0d3IiwiYXRfaGFzaCI6IlF4NzNiWWFtUmhHWklYbThwR3dvR3ciLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoiZGV2ZWxvcGVkLWtvaS1kNmd3YjMxaHA5MjgzMzk5YSIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.rUupSl-2A4KkFXdP4sOSkOQyp0douaPYB54LGbAqRKXRcn2cd7yl6rcdzb73VZL8rLaEJr-HhYJzIoxj6TQDfS2b1llLdl5xvB3g_lPtdDeEC_erIjMrCrhJmYIyMFrvTRx4Euhg3wQlkb7E59QyLaz_ZfjfMgPI9ioZY-q-WduXuTCY-lNb9sIB5UlOmlrbxHihI8FZf_tnDtzaHXLsxeKbdBVdYaZ3gHqC2I8bCz9du5VX8bZwvF7Va8K9wZcMUb0FwCSkIKZf7vGolgwuZov4Mzq3MsCCuxvSSmy11YEUm8H0K3r8AS1I-PjLg38iLxk-TowDvO8rRPfpFTnetQ";              // Publishable Key：控制台 → 环境管理 → 环境配置 → API Key
   var CLOUD_TABLE = "space_items";
-  var cloudApp = null, cloudDB = null, cloudOK = false, cloudErr = "", authTried = false;
+  var cloudApp = null, cloudDB = null, cloudOK = false, cloudErr = "", authTried = false, loadRetry = 0;
 
   function loadSdk(cb) {
     if (!CLOUD_ENV) return cb(false);
@@ -500,6 +514,22 @@
         } catch (e) {
           cloudErr = (e && e.message) || "读取失败";
           setCloudState("云端没连上：" + cloudErr + "· 内容只存在这台手机上", true);
+          // 云端读不到时，多试几次（微信首次打开常因网络抖动失败）
+          if (!loadRetry) {
+            loadRetry = 1;
+            var tries = 0;
+            var t = setInterval(function () {
+              tries++;
+              if (tries > 4) { clearInterval(t); return; }
+              Store.loadAll().then(function (data2) {
+                if (data2 && data2.notes && data2.notes.length) {
+                  clearInterval(t);
+                  for (var kk in data2) if (data2[kk] !== undefined && data2[kk] !== null) DB[kk] = data2[kk];
+                  renderAll();
+                }
+              });
+            }, 2500);
+          }
         }
       } else {
         setCloudState(CLOUD_ENV ? "云端没连上：" + (cloudErr || "未知原因") + "· 内容只存在这台手机上"
@@ -855,10 +885,6 @@
   }
   function gateShow() {
     document.body.classList.add("gate-on");
-    var last = document.getElementById("gateLast");
-    if (last) {
-      last.textContent = who === "wyh" ? "上次进来的是 wyh" : "上次进来的是 hky";
-    }
     setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 300);
   }
   function gateOpen(who) {
@@ -867,8 +893,7 @@
     try { localStorage.setItem(WHO_KEY, who); } catch (e) {}
     gateMsg.textContent = who === "wyh" ? "对上了。是你呀。" : "对上了。";
     setWho(who);
-    var last = document.getElementById("gateLast");
-    if (last) last.textContent = "上次进来的是 " + who;
+
     document.body.classList.add("gate-lit");
     setTimeout(function () { document.body.classList.add("gate-done"); }, 700);
     setTimeout(function () {
