@@ -176,7 +176,8 @@
   }
   .gate-card .silk { font-size: 10px; color: var(--faint); letter-spacing: .08em; }
   .gate-card h2 { margin: 16px 0 3px; font-size: 17px; font-weight: 500; line-height: 1.7; }
-  .gate-card .hint { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .gate-card .hint { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .gate-last { font-size: 11px; color: var(--faint); margin-bottom: 16px; }
   .gate-card input { text-align: center; font-size: 16px; letter-spacing: .1em; }
   .gate-card .btn { width: 100%; margin-top: 10px; }
   .gate-msg { min-height: 34px; margin-top: 12px; font-size: 12px; color: var(--muted);
@@ -322,6 +323,7 @@
     <div class="silk">PCB · 2026.11.12</div>
     <h2>将卡面对着光，<br>看到的字是？</h2>
     <div class="hint">（6 words）</div>
+    <div class="gate-last" id="gateLast"></div>
     <input type="text" id="gateInput" placeholder="输入你看到的字" autocomplete="off"
       autocapitalize="off" spellcheck="false" enterkeyhint="go">
     <button class="btn" id="gateGo">确认</button>
@@ -833,7 +835,6 @@
   });
   // ===== 开屏检测 =====
   // 板子上那行字要用强光才看得见，所以进这个空间前先答一次。
-  var GATE_KEY = "couple-gate-v1";
   var WHO_KEY = "couple-who-v1";
   var gateTries = 0;
   var gateEl = document.getElementById("gate");
@@ -854,15 +855,20 @@
   }
   function gateShow() {
     document.body.classList.add("gate-on");
+    var last = document.getElementById("gateLast");
+    if (last) {
+      last.textContent = who === "wyh" ? "上次进来的是 wyh" : "上次进来的是 hky";
+    }
     setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 300);
   }
   function gateOpen(who) {
-    try {
-      localStorage.setItem(GATE_KEY, "1");
-      localStorage.setItem(WHO_KEY, who);
-    } catch (e) {}
+    // 只记住「这台设备是谁」，不记住「已通过」——
+    // 每次打开都要重新答一次，才不会两个人的视角串掉。
+    try { localStorage.setItem(WHO_KEY, who); } catch (e) {}
     gateMsg.textContent = who === "wyh" ? "对上了。是你呀。" : "对上了。";
     setWho(who);
+    var last = document.getElementById("gateLast");
+    if (last) last.textContent = "上次进来的是 " + who;
     document.body.classList.add("gate-lit");
     setTimeout(function () { document.body.classList.add("gate-done"); }, 700);
     setTimeout(function () {
@@ -892,11 +898,9 @@
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); gateBtn.click(); }
   });
   (function gateBoot() {
-    var forced = /[?&]gate(=|&|$)/.test(location.search + location.hash);
-    var passed = false;
-    try { passed = localStorage.getItem(GATE_KEY) === "1"; } catch (e) {}
     setWho(who);
-    if (!passed || forced) gateShow();
+    // 每次打开都要答一次：既能确认是谁进来，也不会出现两个人视角串掉
+    gateShow();
   })();
 
   boot();
