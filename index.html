@@ -66,13 +66,17 @@
   .top h1 { margin: 5px 0 3px; font-size: 17px; font-weight: 500; }
   .top .together { font-size: 12px; color: var(--muted); }
   .top .together b { color: var(--accent); font-size: 14px; font-weight: 500; }
-  .theme {
-    position: absolute; right: 15px; top: calc(15px + env(safe-area-inset-top));
+  .theme, .keys {
+    position: absolute; top: calc(15px + env(safe-area-inset-top));
     width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%;
     background: var(--card); color: var(--muted); cursor: pointer;
     display: flex; align-items: center; justify-content: center; padding: 0;
   }
-  .theme svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .theme { right: 15px; }
+  .keys { right: 57px; }
+  .theme svg, .keys svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  body.guest .keys { display: none; }
+  .klabel { display: block; font-size: 11px; color: var(--muted); margin: 11px 0 5px; }
   main {
     position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 2;
     overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -159,13 +163,24 @@
     flex-direction: column; justify-content: center; gap: 5px; text-align: left;
   }
   .photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-  .photo .cap { font-size: 14px; color: var(--text2); padding: 7px 9px; line-height: 1.45; }
-  .photo .del { position: absolute; right: 5px; top: 5px; z-index: 3; border: 0; border-radius: 50%; width: 23px; height: 23px; background: rgba(0,0,0,.5); color: #fff; font-size: 15px; cursor: pointer; }
-  .photo-back .bt { font-size: 15px; color: var(--text); line-height: 1.5; word-break: break-word; }
+  /* 备注和评论各占一条，不再压在照片下沿互相打架 */
+  .photo .capbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); background: var(--card); }
+  .photo .cap { flex: 1; min-width: 0; font-size: 13px; color: var(--text2); line-height: 1.38;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .photo .cap.none { color: var(--faint); }
+  .photo .del { position: absolute; left: 5px; top: 5px; z-index: 3; border: 0; border-radius: 50%; width: 23px; height: 23px; background: rgba(0,0,0,.42); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+  .photo.flipped .del { display: none; }         /* 翻到背面就不留叉号 */
+  .photo-back .bt { font-size: 15px; color: var(--text); line-height: 1.5; word-break: break-word; padding-right: 44px; }
   .photo-back .bm { font-size: 12px; color: var(--muted); }
   .photo-back .bw { font-size: 12px; color: var(--accent); }
-  .photo-back .bh { font-size: 11px; color: var(--faint); }
-  .photo-back .capedit { position:absolute; right:8px; top:8px; border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:12px; padding:3px 9px; cursor:pointer; }
+  .photo-back .bh { font-size: 11px; color: var(--faint); margin-top: 4px; }
+  .photo-back .capedit { position:absolute; right:7px; top:7px; border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:12px; padding:3px 9px; cursor:pointer; font-family:inherit; }
+  /* 选好照片后的缩略预览 */
+  .pick { display: none; gap: 7px; margin-top: 9px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 3px; }
+  .pick.on { display: flex; }
+  .pick .pi { flex: none; width: 56px; height: 56px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); background: var(--field); }
+  .pick .pi img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pick .cnt { flex: none; align-self: center; font-size: 11px; color: var(--accent); white-space: nowrap; padding-left: 2px; }
   .ann { display: flex; align-items: center; gap: 12px; }
   .ann .days { min-width: 60px; text-align: center; }
   .ann .days b { display: block; font-size: 21px; font-weight: 500; color: var(--accent); }
@@ -196,27 +211,45 @@
   /* ---- 一棵真正的树 ---- */
   .tree-wrap { margin: 4px 0 10px; }
   .tree-title { font-size: 13px; color: var(--text2); margin-bottom: 2px; padding-left: 4px; }
-  .tree { position: relative; padding: 52px 0 36px; }
+  .tree { position: relative; padding: 104px 0 46px; min-height: 380px; }
   .tree-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
-  .tree-node { position: relative; z-index: 1; width: 43%; margin-bottom: 18px; }
-  .tree-node.side-l { margin-right: 57%; }
-  .tree-node.side-r { margin-left: 57%; }
-  .tree-node .tdate { font-size: 10.5px; color: var(--warm); margin: 0 0 4px 2px; }
+  .tree-loading {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 60px 0; font-size: 12px; color: var(--faint);
+  }
+  .tree-loading i {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 3px solid var(--accent-soft); border-top-color: var(--accent);
+    animation: treespin .8s linear infinite;
+  }
+  @keyframes treespin { to { transform: rotate(360deg); } }
+  .tree-node { position: relative; z-index: 1; width: 44%; margin-bottom: 16px; animation: nodein .45s ease both; }
+  .tree-node.side-l { margin-right: 56%; }
+  .tree-node.side-r { margin-left: 56%; }
+  @keyframes nodein { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+  .tree-node .tdate { font-size: 10.5px; color: var(--warm); margin: 0 0 4px 2px; letter-spacing: .02em; }
   .tree-node .tcard {
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: 8px 9px; display: flex; gap: 8px; align-items: center;
-    box-shadow: 0 1px 5px rgba(0,0,0,.05);
+    background: var(--card); border: 1px solid var(--line); border-radius: 11px;
+    padding: 7px 8px; display: flex; gap: 7px; align-items: center;
+    box-shadow: 0 2px 7px rgba(0,0,0,.055);
   }
   .tree-node .tthumb {
-    width: 40px; height: 40px; border-radius: 7px; object-fit: cover;
+    width: 38px; height: 38px; border-radius: 8px; object-fit: cover;
     border: 1px solid var(--line); flex: none; background: var(--field);
   }
-  .tree-node .tthumb.ph { display: flex; align-items: center; justify-content: center;
-    font-size: 18px; color: var(--accent); }
   .tree-node .tbody { flex: 1; min-width: 0; }
-  .tree-node .ttitle { font-size: 12px; color: var(--text); line-height: 1.45; word-break: break-word; }
-  .tree-node .tsub { font-size: 10px; color: var(--muted); margin-top: 3px; }
-  .tree-node .tmore { font-size: 10px; color: var(--accent); margin-top: 4px; display: inline-block; }
+  .tree-node .ttitle {
+    font-size: 12px; color: var(--text); line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: break-word;
+  }
+  .tree-node .tsub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tree-node .tchev { flex: none; font-size: 14px; color: var(--faint); line-height: 1; }
+  .tree-node .tthumb.ph { display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--accent); }
   .tree-empty { font-size: 12px; color: var(--faint); padding: 24px 4px; text-align: center; }
   /* 评论 */
   .cmt { padding:9px 0; border-bottom:1px solid var(--line); }
@@ -226,8 +259,9 @@
   .cmt .txt { font-size:13px; color:var(--text); line-height:1.6; word-break:break-word; white-space:pre-wrap; }
   .cmt .del { float:right; border:0; background:none; color:var(--faint); font-size:15px; cursor:pointer; }
   .cmt-count { font-size:12px; color:var(--accent); margin-top:6px; display:inline-block; }
-  .photo .cmtbtn { position:absolute; left:5px; bottom:5px; z-index:3; border:0; border-radius:7px;
-    background:rgba(0,0,0,.5); color:#fff; font-size:11px; padding:3px 7px; cursor:pointer; }
+  .photo .cmtbtn { flex: none; border: 1px solid var(--line); background: var(--field); color: var(--muted);
+    font-size: 11px; padding: 2px 8px; border-radius: 999px; cursor: pointer; font-family: inherit; }
+  .photo .cmtbtn:active { opacity: .6; }
   /* 反馈 */
   .fb { margin-bottom:10px; }
   .fb .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:6px; margin-right:6px; }
@@ -334,6 +368,7 @@
   <div class="top">
     <div class="heart">从 2026.11.12 开始</div>
     <h1>我们的空间</h1>
+    <button class="keys" id="keysBtn" aria-label="换钥匙"></button>
     <button class="theme" id="themeBtn" aria-label="切换深浅色"></button>
     <div class="together">在一起 <b id="topDays">0</b> 天 · <span id="topWho">wyh</span></div>
   </div>
@@ -382,6 +417,7 @@
       <div class="card">
         <h2>贴一张照片</h2>
         <label class="filebtn">选择照片（可多选）<input type="file" id="photoFile" accept="image/*" multiple></label>
+        <div class="pick" id="photoPick"></div>
         <input type="text" id="photoCap" placeholder="写一句说明（必填）" style="margin-top:9px">
         <div class="row" style="margin-top:10px;justify-content:flex-end">
           <button class="btn" id="photoAdd">贴上去</button>
@@ -504,8 +540,21 @@
     </div>
   </div>
 
-  <div class="edit-mask" id="noticeMask">
+  <div class="edit-mask" id="keysMask">
     <div class="edit-box">
+      <div class="edit-title">换你的钥匙</div>
+      <div class="tip" id="keysTip" style="margin:0 0 2px"></div>
+      <label class="klabel" id="keysLabel">你的钥匙</label>
+      <input type="text" id="keyOwn" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row" style="margin-top:18px;justify-content:flex-end">
+        <button class="btn ghost" id="keysCancel">取消</button>
+        <button class="btn" id="keysSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-mask" id="noticeMask">
+    <div class="edit-box" style="max-height:80vh;overflow-y:auto">
       <div class="edit-title">有新的消息</div>
       <div id="noticeList" style="margin:8px 0"></div>
       <div class="row" style="margin-top:12px;justify-content:flex-end">
@@ -525,7 +574,7 @@
     <div class="gate-light"></div>
     <div class="silk">PCB · 2026.11.12</div>
     <h2>将卡面对着光，<br>看到的字是？</h2>
-    <div class="hint">（6 words）</div>
+    <div class="hint" id="gateHint">（6 words）</div>
     <input type="text" id="gateInput" placeholder="输入你看到的字" autocomplete="off"
       autocapitalize="off" spellcheck="false" enterkeyhint="go">
     <button class="btn" id="gateGo">确认</button>
@@ -540,7 +589,7 @@
   var KEY = "couple-space-v1";
   // 版本戳：静态页面会被浏览器/微信缓存，用它判断自己是不是最新版。
   // 版本变了就强制重载一次，避免她一直看着缓存里的旧页面。
-  var BUILD = "2026-12-13-1832";
+  var BUILD = "2026-12-13-2046";
   (function checkBuild() {
     try {
       if (localStorage.getItem("couple-build") !== BUILD) {
@@ -554,7 +603,13 @@
     } catch (e) {}
   })();
 
-  var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [], reqs: [], feedback: [], pcomments: [] };
+  // 三把钥匙：答案存在云端（room 那条记录里），两个人随时能改
+  var DEFAULT_KEYS = { wyh: "喜欢猫猫", hky: "我喜欢你嘻嘻", guest: "我是访客" };
+  var DB = {
+    start: "2026-11-12",
+    keys: { wyh: DEFAULT_KEYS.wyh, hky: DEFAULT_KEYS.hky, guest: DEFAULT_KEYS.guest },
+    notes: [], photos: [], anns: [], memos: [], reqs: [], feedback: [], pcomments: []
+  };
   var who = "wyh", repeat = true, pendingMemoImage = null;
   try { who = localStorage.getItem(WHO_KEY) || "wyh"; } catch (e) {}
   who = whoLabel(who);
@@ -694,7 +749,11 @@
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i] || {}, p = r.payload || {};
       if (!p.id) p.id = r.id;
-      if (r.kind === "room") { if (p.start) out.start = p.start; continue; }
+      if (r.kind === "room") {
+        if (p.start) out.start = p.start;
+        if (p.keys) out.keys = p.keys;
+        continue;
+      }
       if (r.kind === "req") { (out.reqs = out.reqs || []).push(p); continue; }
       if (r.kind === "feedback") { out.feedback.push(p); continue; }
       if (r.kind === "pcomment") { out.pcomments.push(p); continue; }
@@ -789,18 +848,24 @@
         setCloudState("云端删除失败：" + cloudErr + "· 已记下，联网后自动生效", true);
       }
     },
-    async putStart(v) {
+    async putRoom() {
       saveLocal();
-      if (!cloudOK) return;
+      if (!cloudOK) { pendingAdd({ op: "put", kind: "room", item: { id: "room", start: DB.start, keys: DB.keys } }); return false; }
       try {
         await withAuth(function (db) {
-          return db.from(CLOUD_TABLE).upsert({ id: "room", kind: "room", payload: { start: v } }, { onConflict: "id" });
+          return db.from(CLOUD_TABLE).upsert(
+            { id: "room", kind: "room", payload: { start: DB.start, keys: DB.keys } }, { onConflict: "id" });
         });
+        setCloudState("云端已连接 · 两个人共用这一份", false);
+        return true;
       } catch (e) {
         cloudErr = (e && e.message) || "写入失败";
-        setCloudState("云端写入失败：" + cloudErr, true);
+        pendingAdd({ op: "put", kind: "room", item: { id: "room", start: DB.start, keys: DB.keys } });
+        setCloudState("云端写入失败：" + cloudErr + "· 已存本地，联网后自动补上", true);
+        return false;
       }
-    }
+    },
+    async putStart(v) { return Store.putRoom(); }
   };
 
   async function cloudRefresh() {
@@ -814,10 +879,12 @@
         if (JSON.stringify(out[k]) !== JSON.stringify(DB[k])) changed = true;
       });
       if (out.start && out.start !== DB.start) changed = true;
+      if (out.keys && JSON.stringify(out.keys) !== JSON.stringify(DB.keys)) changed = true;
       if (changed) {
         DB.notes = out.notes; DB.photos = out.photos; DB.anns = out.anns; DB.memos = out.memos;
         DB.reqs = out.reqs || [];
         if (out.start) DB.start = out.start;
+        if (out.keys) DB.keys = out.keys;
         renderAll();
       }
       return true;
@@ -873,19 +940,23 @@
     box.innerHTML = DB.photos.slice().reverse().map(function (p) {
       var when = p.at || p.ts;
       var dateStr = when ? fmtTime(when) : "";
+      var n = (DB.pcomments || []).filter(function (c) { return c.photoId === p.id; }).length;
+      var by = whoLabel(p.from) === "guest" ? "访客" : whoLabel(p.from);
       return '<div class="photo" data-flip="' + p.id + '">' +
         '<div class="photo-inner">' +
-          '<div class="photo-face"><img src="' + p.src + '" data-big="' + p.id + '" alt="照片">' +
-          (p.cap ? '<div class="cap">' + esc(p.cap) + '</div>' : '') + '</div>' +
+          '<div class="photo-face">' +
+            '<img src="' + p.src + '" data-big="' + p.id + '" alt="照片" loading="lazy" decoding="async">' +
+            '<div class="capbar"><div class="cap' + (p.cap ? '' : ' none') + '">' + esc(p.cap || "没写备注") + '</div>' +
+            '<button class="cmtbtn" data-comment="' + p.id + '">💬 ' + n + '</button></div>' +
+          '</div>' +
           '<div class="photo-back">' +
-            '<button class="capedit" data-edit-cap="' + p.id + '">改</button>' +
+            '<button class="capedit" data-edit-cap="' + p.id + '">改备注</button>' +
             '<div class="bt">' + esc(p.cap || "（没写备注）") + '</div>' +
             '<div class="bm">' + esc(dateStr) + '</div>' +
-            '<div class="bw">' + esc(whoLabel(p.from)) + '</div>' +
-            '<div class="bh">长按翻回正面</div>' +
+            (by ? '<div class="bw">' + esc(by) + '</div>' : '') +
+            '<div class="bh">点一下翻回正面</div>' +
           '</div>' +
         '</div>' +
-        '<button class="cmtbtn" data-comment="' + p.id + '">💬 ' + (DB.pcomments||[]).filter(function(c){return c.photoId===p.id;}).length + '</button>' +
         '<button class="del" data-del-photo="' + p.id + '">×</button>' +
         '</div>';
     }).join("");
@@ -1016,7 +1087,7 @@
         kind: "photo", when: p.at || p.ts || 0, obj: p,
         date: fmtDay(p.at || p.ts),
         title: p.cap || "一张照片",
-        sub: (whoLabel(p.from) || "") + " 传的"
+        sub: (whoLabel(p.from) || "有人") + " 传的"
       });
     });
     (DB.memos || []).forEach(function (m) {
@@ -1037,14 +1108,7 @@
         sub: a.yearly ? "每年都过" : "只这一天"
       });
     });
-    (DB.notes || []).forEach(function (n) {
-      items.push({
-        kind: "note", when: n.ts || 0, obj: n,
-        date: fmtDay(n.ts),
-        title: n.text || "",
-        sub: whoLabel(n.from) + " 说的悄悄话"
-      });
-    });
+    // 悄悄话不挂树上（老大说的），树只挂照片 / 回忆 / 纪念日
     items.sort(function (a, b) { return (b.when || 0) - (a.when || 0); });
     return items;
   }
@@ -1053,84 +1117,176 @@
     var d = new Date(ts);
     return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate());
   }
-  function renderTree() {
+  // 树只在内容真的变了的时候重画一次：
+  // 切到别的板块再回来，不会重建一遍 DOM、也不会让缩略图重新下载。
+  var treeSig = "", treeBusy = false, treeAgain = false;
+  function renderTree(force) {
     var box = document.getElementById("tree");
     if (!box) return;
+    if (treeBusy) { treeAgain = true; return; }
     var items = treeItems();
+    var sig = items.map(function (it) { return it.kind + ":" + it.obj.id + ":" + (it.when || 0); }).join("|")
+      + "|" + Math.round(window.innerWidth / 40);
+    if (!force && sig === treeSig) return;
+    var firstTime = !treeSig;
+    treeSig = sig;
+    // 第一次进来先贴一句「正在加载」，让页面立刻有反应，再下一帧搭树；
+    // 后面只是内容变了，直接换，不闪一下。
+    if (firstTime) box.innerHTML = '<div class="tree-loading"><i></i>我们的树正在加载中……</div>';
+    treeBusy = true;
+    requestAnimationFrame(function () {
+      setTimeout(function () {
+        buildTree(items);
+        treeBusy = false;
+        if (treeAgain) { treeAgain = false; renderTree(true); }
+      }, 16);
+    });
+  }
+
+  function buildTree(items) {
+    var box = document.getElementById("tree");
+    if (!box) return;
     if (!items.length) {
       box.innerHTML = '<div class="tree-empty">树还空着，等你们往上挂点东西。</div>';
       return;
     }
-    var html = '<svg class="tree-svg" id="treeSvg" preserveAspectRatio="none"></svg>';
+    var html = '<svg class="tree-svg" id="treeSvg" preserveAspectRatio="none" aria-hidden="true"></svg>';
     items.forEach(function (it, i) {
       var thumb;
       if (it.kind === "photo") {
-        thumb = '<img class="tthumb" src="' + it.obj.src + '" alt="照片" data-big="' + it.obj.id + '">';
+        thumb = '<img class="tthumb" src="' + it.obj.src + '" alt="照片" loading="lazy" decoding="async" data-big="' + it.obj.id + '">';
       } else if (it.kind === "memo") {
         thumb = it.obj.img
-          ? '<img class="tthumb" src="' + it.obj.img + '" alt="回忆">'
+          ? '<img class="tthumb" src="' + it.obj.img + '" alt="回忆" loading="lazy" decoding="async">'
           : '<div class="tthumb ph">✎</div>';
-      } else if (it.kind === "ann") {
-        thumb = '<div class="tthumb ph">◷</div>';
       } else {
-        thumb = '<div class="tthumb ph">☾</div>';
+        thumb = '<div class="tthumb ph">◷</div>';
       }
-      var more = "";
-      if (it.kind === "photo") more = '<span class="tmore">看大图</span>';
-      if (it.kind === "memo") more = '<span class="tmore">去回忆集 ›</span>';
-      if (it.kind === "ann") more = '<span class="tmore">去纪念日 ›</span>';
-      if (it.kind === "note") more = '<span class="tmore">去悄悄话 ›</span>';
+      var more = it.kind === "photo" ? "看大图" : (it.kind === "memo" ? "去回忆集 ›" : "去纪念日 ›");
       var side = (i % 2 === 0) ? "side-l" : "side-r";
-      html += '<div class="tree-node ' + side + '" data-tree-kind="' + it.kind + '">' +
+      html += '<div class="tree-node ' + side + '" data-tree-kind="' + it.kind + '"' +
+        (i < 12 ? ' style="animation-delay:' + (i * 28) + 'ms"' : '') + '>' +
         '<div class="tdate">' + esc(it.date) + '</div>' +
-        '<div class="tcard">' + thumb +
+        '<div class="tcard" title="' + esc(more) + '">' + thumb +
           '<div class="tbody"><div class="ttitle">' + esc(it.title) + '</div>' +
-          '<div class="tsub">' + esc(it.sub) + '</div>' + more + '</div>' +
+          '<div class="tsub">' + esc(it.sub) + '</div></div>' +
+          '<span class="tchev">›</span>' +
         '</div></div>';
     });
     box.innerHTML = html;
-    requestAnimationFrame(function () { drawTree(); });
-    setTimeout(function () { drawTree(); }, 150);
+    drawTree();
+    // 图片加载完高度会变（限宽卡片的文字换行），补画一次
+    setTimeout(function () { drawTree(); }, 220);
   }
 
-  // 按节点的实际位置画一棵 SVG 树：树干、树冠、树根、枝桠与果实
+  // 画一棵像样的树：锥形树干、分叉主枝、成片的叶子、枝头挂的果子，
+  // 每条枝桠都通到左边/右边那张卡片上。
   function drawTree() {
     var box = document.getElementById("tree");
     var svg = document.getElementById("treeSvg");
     if (!box || !svg || !box.clientWidth || !box.offsetHeight) return;
-    var W = box.clientWidth, H = box.offsetHeight;
-    var cx = W / 2, trunkTop = 34;
-    var nodes = box.querySelectorAll(".tree-node");
-    var p = [];
-    // 树根
-    p.push('<path d="M'+cx+' '+(H-6)+' Q '+(cx-30)+' '+(H-3)+' '+(cx-46)+' '+(H-18)+'" fill="none" stroke="var(--bark)" stroke-width="3" stroke-linecap="round"/>');
-    p.push('<path d="M'+cx+' '+(H-6)+' Q '+(cx+30)+' '+(H-3)+' '+(cx+46)+' '+(H-18)+'" fill="none" stroke="var(--bark)" stroke-width="3" stroke-linecap="round"/>');
-    p.push('<path d="M'+cx+' '+(H-6)+' Q '+(cx-8)+' '+(H-1)+' '+(cx-12)+' '+(H+4)+'" fill="none" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round"/>');
-    // 主干（略带弧度）+ 一道高光
-    p.push('<path d="M'+cx+' '+(H-10)+' C '+(cx+9)+' '+(H*0.7)+' '+(cx-9)+' '+(H*0.35)+' '+cx+' '+trunkTop+'" fill="none" stroke="var(--bark)" stroke-width="6" stroke-linecap="round"/>');
-    p.push('<path d="M'+(cx+2)+' '+(H-12)+' C '+(cx+11)+' '+(H*0.7)+' '+(cx-7)+' '+(H*0.35)+' '+(cx+2)+' '+(trunkTop+3)+'" fill="none" stroke="var(--leaf2)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>');
-    // 树冠
-    var cy = 18;
-    var crowns = [[-30,8,17,10,-18],[0,-2,20,12,0],[30,8,17,10,18],[-15,-12,14,9,-8],[15,-12,14,9,8]];
-    crowns.forEach(function (c, i) {
-      p.push('<ellipse cx="'+(cx+c[0])+'" cy="'+(cy+c[1])+'" rx="'+c[2]+'" ry="'+c[3]+'" fill="var(--'+(i%2?'leaf':'leaf2')+')" opacity=".9" transform="rotate('+c[4]+' '+(cx+c[0])+' '+(cy+c[1])+')"/>');
+    var W = box.clientWidth, H = box.offsetHeight, cx = Math.round(W / 2);
+    var topY = 58;                     // 树冠中心
+    var g = [];
+    var seed = 20261112;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    // 沿二次贝塞尔取点，按宽度渐变挤出一个「锥形」枝干
+    function bez(p0, p1, p2, t) {
+      var u = 1 - t;
+      return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+              u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]];
+    }
+    function taper(p0, p1, p2, w0, w1, n) {
+      var L = [], R = [], i, t, pt, pt2, dx, dy, len, nx, ny, w;
+      for (i = 0; i <= n; i++) {
+        t = i / n;
+        pt = bez(p0, p1, p2, t);
+        pt2 = bez(p0, p1, p2, Math.min(1, t + 0.02));
+        dx = pt2[0] - pt[0]; dy = pt2[1] - pt[1];
+        len = Math.sqrt(dx * dx + dy * dy) || 1;
+        nx = -dy / len; ny = dx / len;
+        w = (w0 + (w1 - w0) * t) / 2;
+        L.push((pt[0] + nx * w).toFixed(1) + " " + (pt[1] + ny * w).toFixed(1));
+        R.push((pt[0] - nx * w).toFixed(1) + " " + (pt[1] - ny * w).toFixed(1));
+      }
+      return "M" + L.join(" L") + " L" + R.reverse().join(" L") + " Z";
+    }
+    // 地上的影子
+    g.push('<ellipse cx="' + cx + '" cy="' + (H - 5) + '" rx="' + (W * 0.32) + '" ry="8" fill="var(--bark)" opacity=".10"/>');
+    // 根：四条向下散开的粗根
+    [[-1, 0.36], [1, 0.36], [-1, 0.21], [1, 0.21]].forEach(function (r) {
+      var ex = cx + r[0] * W * r[1] * 0.44;
+      g.push('<path d="' + taper([cx, H - 20], [cx + r[0] * 16, H - 9], [ex, H - 4], 13, 1.6, 12) +
+        '" fill="var(--bark)" opacity=".92"/>');
     });
-    // 枝桠 + 叶 + 果实
-    Array.prototype.forEach.call(nodes, function (node, i) {
-      var ny = node.offsetTop + node.offsetHeight / 2;
+    // 主干：下粗上细，微微一个 S 弯
+    g.push('<path d="' + taper([cx - 3, H - 14], [cx + 22, H * 0.6], [cx + 2, topY + 4], 23, 8, 30) + '" fill="var(--bark)"/>');
+    g.push('<path d="' + taper([cx - 9, H - 26], [cx + 10, H * 0.62], [cx - 3, topY + 16], 5.4, 2.4, 24) +
+      '" fill="#fff" opacity=".12"/>');
+    // 树皮纹路
+    [[0.18, 3.2], [0.34, 2.2], [0.52, 1.6], [0.7, 1.2]].forEach(function (t) {
+      var p0 = bez([cx - 3, H - 14], [cx + 22, H * 0.6], [cx + 2, topY + 4], t);
+      var p1 = bez([cx - 3, H - 14], [cx + 22, H * 0.6], [cx + 2, topY + 4], t + 0.14);
+      g.push('<path d="M' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' Q ' + ((p0[0] + p1[0]) / 2 + 8).toFixed(1) + ' ' +
+        ((p0[1] + p1[1]) / 2).toFixed(1) + ' ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) +
+        '" fill="none" stroke="#2b1d12" stroke-width="' + (1.1 + t * 1.6).toFixed(1) + '" stroke-linecap="round" opacity=".16"/>');
+    });
+    // 主干分出的两根大枝，把树冠撑开
+    g.push('<path d="' + taper([cx + 1, topY + 56], [cx - 30, topY + 30], [cx - W * 0.19, topY - 2], 13, 2.6, 18) + '" fill="var(--bark)"/>');
+    g.push('<path d="' + taper([cx + 1, topY + 56], [cx + 30, topY + 30], [cx + W * 0.19, topY - 2], 13, 2.6, 18) + '" fill="var(--bark)"/>');
+    // 树冠：几丛叶子堆成的云，越靠里越实
+    var cl = [
+      [cx - W * 0.36, topY + 22, 0.52], [cx + W * 0.36, topY + 22, 0.52],
+      [cx - W * 0.22, topY + 8, 0.8], [cx + W * 0.22, topY + 8, 0.8],
+      [cx - W * 0.10, topY - 12, 0.95], [cx + W * 0.11, topY - 8, 0.92],
+      [cx, topY + 18, 0.88], [cx - W * 0.28, topY - 14, 0.62], [cx + W * 0.28, topY - 12, 0.62]
+    ];
+    cl.forEach(function (c) {
+      var n = Math.round(28 * c[2] + 10);
+      for (var i = 0; i < n; i++) {
+        var ang = rnd() * Math.PI * 2, rad = Math.sqrt(rnd()) * 35 * c[2];
+        var x = c[0] + Math.cos(ang) * rad * 1.3;
+        var y = c[1] + Math.sin(ang) * rad * 0.8;
+        var rr = 5 + rnd() * 6;
+        var tone = rnd();
+        g.push('<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + rr.toFixed(1) +
+          '" ry="' + (rr * 0.74).toFixed(1) + '" fill="var(--' + (tone > 0.6 ? "leaf2" : "leaf") + ')" opacity="' +
+          (tone > 0.6 ? 0.5 : 0.76).toFixed(2) + '"/>');
+      }
+    });
+    // 零星几朵花
+    for (var f = 0; f < 12; f++) {
+      var fa = rnd() * Math.PI * 2, fr = 24 + rnd() * W * 0.34;
+      g.push('<circle cx="' + (cx + Math.cos(fa) * fr).toFixed(1) + '" cy="' + (topY + 14 + Math.sin(fa) * fr * 0.42).toFixed(1) +
+        '" r="' + (1.8 + rnd() * 1.5).toFixed(1) + '" fill="var(--accent)" opacity=".42"/>');
+    }
+    // 树下一小片草
+    for (var t2 = 0; t2 < 26; t2++) {
+      var gx = cx + (rnd() - 0.5) * W * 0.86;
+      var gh = 3 + rnd() * 5;
+      g.push('<path d="M' + gx.toFixed(1) + ' ' + (H - 3) + ' q ' + (rnd() * 3 - 1.5).toFixed(1) + ' ' + (-gh).toFixed(1) +
+        ' ' + (rnd() * 3 - 1.5).toFixed(1) + ' ' + (-gh).toFixed(1) + '" fill="none" stroke="var(--leaf)" stroke-width="1.2" opacity=".3"/>');
+    }
+    // 枝桠：通到每一张卡片
+    var nodes = box.querySelectorAll(".tree-node");
+    Array.prototype.forEach.call(nodes, function (node) {
+      var ny = node.offsetTop + Math.min(26, node.offsetHeight / 2);
       var left = node.classList.contains("side-l");
       var edge = left ? (node.offsetLeft + node.offsetWidth) : node.offsetLeft;
-      var ay = Math.max(trunkTop + 8, ny - 15);
-      var ex = left ? (edge + 3) : (edge - 3);
-      p.push('<path d="M'+cx+' '+ay+' C '+(left?cx-20:cx+20)+' '+(ay-3)+' '+(left?ex+18:ex-18)+' '+ny+' '+ex+' '+ny+'" fill="none" stroke="var(--bark)" stroke-width="2.6" stroke-linecap="round"/>');
-      var lx = (cx + ex) / 2, ly = (ay + ny) / 2 - 4;
-      p.push('<ellipse cx="'+lx+'" cy="'+ly+'" rx="7" ry="3.4" fill="var(--leaf)" opacity=".8" transform="rotate('+(left?-30:30)+' '+lx+' '+ly+')"/>');
+      var ay = Math.max(topY + 30, ny - 26);
+      var ex = left ? edge + 4 : edge - 4;
+      var mx = left ? (cx - (cx - ex) * 0.42) : (cx + (ex - cx) * 0.42);
+      g.push('<path d="' + taper([cx + (left ? -4 : 4), ay], [mx, ay - 14], [ex, ny], 9, 2, 18) + '" fill="var(--bark)"/>');
+      // 枝头一小撮叶子
+      g.push('<ellipse cx="' + (ex + (left ? 4 : -4)) + '" cy="' + (ny - 5) + '" rx="8" ry="4.2" fill="var(--leaf)" opacity=".55"/>');
+      g.push('<ellipse cx="' + (ex + (left ? 8 : -8)) + '" cy="' + (ny - 9) + '" rx="5.4" ry="3" fill="var(--leaf2)" opacity=".6"/>');
       var kind = node.getAttribute("data-tree-kind");
-      var fruit = kind === "memo" ? "var(--warm)" : (kind === "ann" ? "var(--leaf)" : "var(--accent)");
-      p.push('<circle cx="'+ex+'" cy="'+ny+'" r="4.6" fill="'+fruit+'" opacity=".95"/>');
+      var fruit = kind === "memo" ? "var(--warm)" : (kind === "ann" ? "var(--accent)" : "var(--accent)");
+      g.push('<circle cx="' + ex + '" cy="' + ny + '" r="4.2" fill="' + fruit + '" opacity=".9"/>');
+      g.push('<circle cx="' + (ex - 1.2) + '" cy="' + (ny - 1.2) + '" r="1.2" fill="#fff" opacity=".5"/>');
     });
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.innerHTML = p.join("");
+    svg.innerHTML = g.join("");
   }
   window.addEventListener("resize", function () { drawTree(); });
 
@@ -1208,49 +1364,79 @@
     window.alert(who === "guest" ? "发出去了，对方会知道是访客留的。" : "发出去了，对方下次进来就能看到。");
   });
 
-  // ===== 未读提醒：待确认请求 / 新反馈 / 新评论 =====
+  // ===== 进来时的弹窗 =====
+  // 只提醒「该我处理 / 我还没看过」的：等确认的删除请求、对方新写的东西（不摊内容）、
+  // 以及反馈（只有 wyh 收得到，hky 照样能在反馈页里看，只是不打扰她）。
   var SEEN_KEY = "couple-notice-seen-v1";
   var dataReady = false, noticeChecked = false;
   function getSeen() { try { return parseInt(localStorage.getItem(SEEN_KEY) || "0", 10) || 0; } catch (e) { return 0; } }
   function setSeen(t) { try { localStorage.setItem(SEEN_KEY, String(t || Date.now())); } catch (e) {} }
+
+  var KIND_VERB = {
+    notes: ["说了一句悄悄话", "说了 % 句悄悄话"],
+    photos: ["贴了一张照片", "贴了 % 张照片"],
+    memos: ["收进了一段回忆", "收进了 % 段回忆"],
+    anns: ["记了一个纪念日", "记了 % 个纪念日"],
+    pcomments: ["评论了一张照片", "评论了 % 次照片"]
+  };
   function collectNotices() {
     if (who === "guest") return [];   // 访客不弹这些
-    var seen = getSeen();
-    var out = [];
-    // 待我确认的请求（对方发起的）
+    var seen = getSeen(), out = [];
+    // 1) 等人点头的删除请求
     (DB.reqs || []).forEach(function (r) {
       if (whoLabel(r.from) !== who) {
-        out.push({ text: whoLabel(r.from) + " 请求删除" + kindName(r.kind) + "「" + (r.title || "") + "」，等你确认", go: "home" });
+        out.push({
+          text: whoLabel(r.from) + " 想删掉" + kindName(r.kind) + (r.title ? "「" + r.title + "」" : "") + "，等你点头",
+          go: "home"
+        });
       }
     });
-    // 新反馈
-    (DB.feedback || []).forEach(function (f) {
-      if (whoLabel(f.from) !== who && (f.ts || 0) > seen) {
-        var fn = whoLabel(f.from) === "guest" ? "访客" : whoLabel(f.from);
-        out.push({ text: fn + " 发了一条" + (f.type === "bug" ? "BUG 反馈" : "意见") + "：" + (f.text || "").slice(0, 40), go: "feedback" });
-      }
+    // 2) 对方新写的东西：只说「有几条」，不摆内容
+    var bucket = {}, order = [];
+    ["notes", "photos", "memos", "anns", "pcomments"].forEach(function (kind) {
+      (DB[kind] || []).forEach(function (it) {
+        if ((it.ts || 0) <= seen) return;
+        if (kind === "pcomments" && !it.photoId) return;
+        var from = whoLabel(it.from);
+        if (from === who) return;                 // 自己发的不用提醒自己
+        var k = kind + "|" + from;
+        if (!bucket[k]) { bucket[k] = 0; order.push(k); }
+        bucket[k]++;
+      });
     });
-    // 新评论
-    (DB.pcomments || []).forEach(function (c) {
-      if (whoLabel(c.from) !== who && (c.ts || 0) > seen) {
-        var cn = whoLabel(c.from) === "guest" ? "访客" : whoLabel(c.from);
-        out.push({ text: cn + " 评论了一张照片：" + (c.text || "").slice(0, 40), go: "photo:" + c.photoId });
-      }
+    order.forEach(function (k) {
+      var sp = k.split("|"), kind = sp[0], from = sp[1], n = bucket[k];
+      var v = KIND_VERB[kind] || ["发了新内容", "发了 % 条新内容"];
+      out.push({
+        text: (from === "guest" ? "访客" : (from || "有人")) + " " + (n > 1 ? v[1] : v[0]).replace("%", n),
+        go: kind === "pcomments" ? "photos" : kind
+      });
     });
+    // 3) 反馈：只推给 wyh
+    if (who === "wyh") {
+      (DB.feedback || []).forEach(function (f) {
+        var from = whoLabel(f.from);
+        if (from === who || (f.ts || 0) <= seen) return;
+        out.push({
+          text: (from === "guest" ? "访客" : from) + " 发了一条" + (f.type === "bug" ? " BUG 反馈" : "意见"),
+          go: "feedback"
+        });
+      });
+    }
     return out;
   }
   function goNotice(go) {
     document.getElementById("noticeMask").classList.remove("on");
     setSeen();
-    if (go === "home" || go === "feedback") {
-      var b = document.querySelector('nav button[data-v="' + go + '"]');
-      if (b) b.click();
-    } else if (go.indexOf("photo:") === 0) {
+    if (go.indexOf("photo:") === 0) {
       var pb = document.querySelector('nav button[data-v="photos"]');
       if (pb) pb.click();
       var pid = go.slice(6);
       setTimeout(function () { openComment(pid); }, 200);
+      return;
     }
+    var b = document.querySelector('nav button[data-v="' + go + '"]');
+    if (b) b.click();
   }
   function showNotices(list) {
     if (!list.length) { setSeen(); return; }
@@ -1299,6 +1485,7 @@
       Store.loadAll().then(function (data) {
         for (var k in data) if (data[k] !== undefined && data[k] !== null) DB[k] = data[k];
         renderAll();
+        gateUnlock();
         dataReady = true; maybeCheckNotices();
         if (cloudOK) { flushPending(); setInterval(cloudRefresh, 15000); }
       });
@@ -1309,6 +1496,7 @@
     var r = new FileReader();
     r.onload = function (e) {
       var img = new Image();
+      img.onerror = function () { cb(""); };
       img.onload = function () {
         var w = img.width, h = img.height, max = 900;
         if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
@@ -1320,6 +1508,7 @@
       };
       img.src = e.target.result;
     };
+    r.onerror = function () { cb(""); };
     r.readAsDataURL(file);
   }
 
@@ -1357,33 +1546,67 @@
     el.value = ""; renderNotes(); Store.put("notes", note);
   });
 
+  // 选完照片先把缩略图摆出来，不然选了什么完全看不见
+  var pickedFiles = [], pickedUrls = [];
+  function renderPick() {
+    var box = document.getElementById("photoPick");
+    if (!box) return;
+    pickedUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+    pickedUrls = [];
+    if (!pickedFiles.length) { box.classList.remove("on"); box.innerHTML = ""; return; }
+    box.classList.add("on");
+    box.innerHTML = pickedFiles.map(function (f) {
+      var u = URL.createObjectURL(f);
+      pickedUrls.push(u);
+      return '<div class="pi"><img src="' + u + '" alt=""></div>';
+    }).join("") + '<span class="cnt">已选 ' + pickedFiles.length + ' 张</span>';
+  }
+  document.getElementById("photoFile").addEventListener("change", function (e) {
+    var fs = e.target.files;
+    pickedFiles = [];
+    for (var i = 0; i < fs.length; i++) pickedFiles.push(fs[i]);
+    e.target.value = "";       // 清空才能重新选同一张
+    renderPick();
+  });
+
   document.getElementById("photoAdd").addEventListener("click", function () {
-    var files = document.getElementById("photoFile").files;
+    var files = pickedFiles.slice();
     var cap = document.getElementById("photoCap").value.trim();
+    var addBtn = document.getElementById("photoAdd");
     // 备注必填：以后翻回来看，还能想起当时的事
+    if (!files.length) {
+      alert("先选一张照片吧。");
+      return;
+    }
     if (!cap) {
       alert("写一句备注再贴吧，这样以后翻回来看还记得。");
       try { document.getElementById("photoCap").focus(); } catch (e) {}
       return;
     }
-    if (!files.length) {
-      alert("先选一张照片。");
-      return;
-    }
-    var left = files.length;
+    var left = files.length, total = files.length;
+    addBtn.disabled = true;
+    addBtn.textContent = "正在贴… " + total;
     for (var i = 0; i < files.length; i++) {
       (function (f) {
         compress(f, function (src) {
-          var ph = { id: uid(), src: src, cap: cap, at: Date.now(), ts: Date.now(), from: whoLabel(who) };
-          DB.photos.push(ph);
+          var now = Date.now();
+          if (src) {
+            var ph = { id: uid(), src: src, cap: cap, at: now, ts: now, from: whoLabel(who) };
+            DB.photos.push(ph);
+            Store.put("photos", ph);
+          }
           left--;
           renderPhotos();
-          Store.put("photos", ph);
+          if (left <= 0) {
+            addBtn.disabled = false;
+            addBtn.textContent = "贴上去";
+            pickedFiles = [];
+            renderPick();
+            document.getElementById("photoCap").value = "";
+          }
         });
       })(files[i]);
     }
-    document.getElementById("photoFile").value = "";
-    document.getElementById("photoCap").value = "";
   });
 
   document.getElementById("memoFile").addEventListener("change", function (e) {
@@ -1433,7 +1656,7 @@
     var title = document.getElementById("annTitle").value.trim();
     var date = document.getElementById("annDate").value;
     if (!title || !date) return;
-    var ann = { id: uid(), title: title, date: date, yearly: repeat };
+    var ann = { id: uid(), title: title, date: date, yearly: repeat, from: whoLabel(who), ts: Date.now() };
     DB.anns.push(ann);
     document.getElementById("annTitle").value = "";
     document.getElementById("annDate").value = "";
@@ -1741,12 +1964,31 @@
   var gateInput = document.getElementById("gateInput");
   var gateMsg = document.getElementById("gateMsg");
   var gateBtn = document.getElementById("gateGo");
-  // 两把钥匙：同一句话，进门的人不同
-  var KEYS = [
-    { ans: "我喜欢你嘻嘻", who: "hky" },
-    { ans: "喜欢猫猫", who: "wyh" },
-    { ans: "我是访客", who: "guest" }
-  ];
+  // 三把钥匙：答案存在云端（room 记录里），两个人随时能在右上角「锁」里改
+  var gateLocked = true;
+  function currentKeys() {
+    var k = DB.keys || DEFAULT_KEYS;
+    return [
+      { ans: k.hky || DEFAULT_KEYS.hky, who: "hky" },
+      { ans: k.wyh || DEFAULT_KEYS.wyh, who: "wyh" },
+      { ans: k.guest || DEFAULT_KEYS.guest, who: "guest" }
+    ];
+  }
+  // 门上那句「（6 words）」是卡片上刻死的字数，不跟着钥匙变 ——
+  // 否则对方改了几位，从提示上就能看出来。
+  var BOARD_WORDS = 6;
+  function gateHint() {
+    var el = document.getElementById("gateHint");
+    if (!el) return;
+    el.textContent = "（" + BOARD_WORDS + " words）";
+  }
+  function gateUnlock() {
+    if (!gateLocked) return;
+    gateLocked = false;
+    try { gateInput.disabled = false; gateBtn.disabled = false; } catch (e) {}
+    if (gateMsg.textContent === "正在对光……") gateMsg.textContent = "";
+    gateHint();
+  }
 
   function gateNorm(s) {
     return String(s == null ? "" : s)
@@ -1780,7 +2022,7 @@
   function gateFail() {
     gateTries++;
     gateMsg.textContent = gateTries === 1 ? "光再对一点……"
-      : gateTries === 2 ? "一共六个字，别漏了末尾"
+      : gateTries === 2 ? "别漏了末尾那几个字"
       : "提示：正面留白的地方，用强光看";
     gateCard.classList.remove("bad");
     void gateCard.offsetWidth;
@@ -1788,12 +2030,15 @@
     try { gateInput.select(); } catch (e) {}
   }
   gateBtn.addEventListener("click", function () {
+    if (gateLocked) return;
     var v = gateNorm(gateInput.value);
-    for (var i = 0; i < KEYS.length; i++) {
-      if (v === gateNorm(KEYS[i].ans)) { gateOpen(KEYS[i].who); return; }
+    if (!v) { try { gateInput.focus(); } catch (e) {} return; }
+    var keys = currentKeys();
+    for (var i = 0; i < keys.length; i++) {
+      if (v === gateNorm(keys[i].ans)) { gateOpen(keys[i].who); return; }
     }
-    // 板子上只刻了「我喜欢你」四个字的话，也不至于把人挡在门外
-    if (v === gateNorm("我喜欢你")) { gateOpen("hky"); return; }
+    // 板子上只刻了「我喜欢你」四个字的话，也别把人挡在门外（钥匙没改过时才算）
+    if (gateNorm(keys[0].ans) === gateNorm(DEFAULT_KEYS.hky) && v === gateNorm("我喜欢你")) { gateOpen("hky"); return; }
     gateFail();
   });
   gateInput.addEventListener("keydown", function (e) {
@@ -1803,7 +2048,57 @@
     setWho(who);
     // 每次打开都要答一次：既能确认是谁进来，也不会出现两个人视角串掉
     gateShow();
+    // 钥匙在云端，先锁住输入等它读完（最多等 2.5 秒）
+    try { gateInput.disabled = true; gateBtn.disabled = true; } catch (e) {}
+    gateMsg.textContent = "正在对光……";
+    gateHint();
+    setTimeout(gateUnlock, 2500);
   })();
+
+  // ===== 换钥匙（只能改自己那一把） =====
+  // 两个人的答案都存在云端那条 room 记录里（同一台设备进门时要能认出两个答案），
+  // 但界面上只显示「自己」这一把：看不到对方改成了什么，也看不到对方改了几位。
+  var keysMask = document.getElementById("keysMask");
+  function openKeys() {
+    if (who !== "wyh" && who !== "hky") return;   // 访客没有钥匙
+    var k = DB.keys || DEFAULT_KEYS;
+    document.getElementById("keysLabel").textContent = "你的钥匙 · 进来是 " + who;
+    document.getElementById("keysTip").textContent =
+      "只能改自己的这一把。对方那把存在云端，这里看不到，也不显示几个字。门上那句「6 words」是卡片上刻的，不跟着钥匙变。";
+    var inp = document.getElementById("keyOwn");
+    inp.value = k[who] || DEFAULT_KEYS[who];
+    keysMask.classList.add("on");
+    setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 80);
+  }
+  function closeKeys() { keysMask.classList.remove("on"); }
+  document.getElementById("keysBtn").addEventListener("click", openKeys);
+  document.getElementById("keysCancel").addEventListener("click", closeKeys);
+  keysMask.addEventListener("click", function (e) { if (e.target === keysMask) closeKeys(); });
+  document.getElementById("keysSave").addEventListener("click", function () {
+    if (who !== "wyh" && who !== "hky") return;
+    var v = document.getElementById("keyOwn").value.trim();
+    function norm(s) { return String(s).replace(/[\s\u3000]/g, ""); }
+    if (!v) { window.alert("钥匙不能空着。"); return; }
+    var k = DB.keys || DEFAULT_KEYS;
+    var others = who === "wyh" ? [k.hky, k.guest] : [k.wyh, k.guest];
+    for (var i = 0; i < others.length; i++) {
+      if (norm(others[i]) === norm(v)) {
+        window.alert("这句钥匙已经有人用了，分不清是谁进来的。换一句吧。");
+        return;
+      }
+    }
+    if (!window.confirm("你的钥匙换成：\n\n" + v + "\n\n换完旧的答案就进不来了，以后每次进来都用这句。")) return;
+    var next = {
+      hky: k.hky || DEFAULT_KEYS.hky,
+      wyh: k.wyh || DEFAULT_KEYS.wyh,
+      guest: k.guest || DEFAULT_KEYS.guest
+    };
+    next[who] = v;
+    DB.keys = next;
+    closeKeys();
+    Store.putRoom();
+    window.alert("换好了。下次进来用新钥匙，两台设备都生效 —— 对方那把没动，也看不到你这把。");
+  });
 
   boot();
   setInterval(tick, 1000);
