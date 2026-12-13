@@ -113,7 +113,9 @@
   .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .who-line { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
   .who-tag { font-size: 12px; color: var(--accent); border: 1px solid var(--accent);
-    background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+    background: var(--accent-soft); border-radius: 999px; padding: 2px 10px;
+    font-family: inherit; cursor: pointer; }
+  .who-tag:active { opacity: .6; }
   .who-hint { font-size: 12px; color: var(--muted); }
   .item {
     position: relative; background: var(--card); border: 1px solid var(--line);
@@ -210,7 +212,7 @@
     <div class="heart">从 2026.11.12 开始</div>
     <h1>我们的空间</h1>
     <button class="theme" id="themeBtn" aria-label="切换深浅色"></button>
-    <div class="together">在一起 <b id="topDays">0</b> 天 · <span id="topWho">我</span></div>
+    <div class="together">在一起 <b id="topDays">0</b> 天 · <span id="topWho">wyh</span></div>
   </div>
 
   <main>
@@ -236,7 +238,7 @@
       <div class="card">
         <h2>说一句悄悄话</h2>
         <div class="who-line">
-          <span class="who-tag" id="whoTag">我</span>
+          <button class="who-tag" id="whoTag">wyh</button>
           <span class="who-hint" id="whoTip">现在是你在说话</span>
         </div>
         <textarea id="noteText" placeholder="想说就说，不用修饰……"></textarea>
@@ -333,17 +335,18 @@
 
   var KEY = "couple-space-v1";
   var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [] };
-  var who = "我", repeat = true, pendingMemoImage = null;
-  try { who = localStorage.getItem(WHO_KEY) || "我"; } catch (e) {}
+  var who = "wyh", repeat = true, pendingMemoImage = null;
+  try { who = localStorage.getItem(WHO_KEY) || "wyh"; } catch (e) {}
+  who = whoLabel(who);
   function setWho(w) {
-    who = w;
-    try { localStorage.setItem(WHO_KEY, w); } catch (e) {}
+    who = whoLabel(w);
+    try { localStorage.setItem(WHO_KEY, who); } catch (e) {}
     var el = document.getElementById("whoTag");
     if (el) el.textContent = w;
     var tp = document.getElementById("topWho");
     if (tp) tp.textContent = w;
     var wt = document.getElementById("whoTip");
-    if (wt) wt.textContent = w === "我" ? "现在是你在说话" : "现在是她在说话";
+    if (wt) wt.textContent = who === "wyh" ? "现在是你在说话" : "现在是她在说话";
   }
 
   // ===== 数据层 =====
@@ -449,6 +452,12 @@
       }
       throw err;
     }
+  }
+  // 早期版本用「我 / 她」记录作者，老数据照常显示，改成首字母
+  function whoLabel(w) {
+    if (w === "我" || w === "wyh") return "wyh";
+    if (w === "她" || w === "hky") return "hky";
+    return w || "";
   }
   function rowsToData(rows) {
     var out = { notes: [], photos: [], anns: [], memos: [] };
@@ -598,7 +607,7 @@
     if (!DB.notes.length) { box.innerHTML = '<div class="empty">还没有悄悄话，先说一句吧</div>'; return; }
     box.innerHTML = DB.notes.slice().reverse().map(function (n) {
       return '<div class="item"><button class="del" data-del-note="' + n.id + '">×</button>' +
-        '<div class="meta"><span class="who">' + esc(n.from) + '</span><span>' + esc(fmtTime(n.ts)) + '</span></div>' +
+        '<div class="meta"><span class="who">' + esc(whoLabel(n.from)) + '</span><span>' + esc(fmtTime(n.ts)) + '</span></div>' +
         '<div class="body">' + esc(n.text) + '</div></div>';
     }).join("");
   }
@@ -698,16 +707,21 @@
     b.addEventListener("click", function () {
       b.parentNode.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      if (b.dataset.who) who = b.dataset.who;
       if (b.dataset.repeat) repeat = b.dataset.repeat === "1";
     });
+  });
+
+  // 点一下身份标签就换个人说话（同一台设备上切）
+  document.getElementById("whoTag").addEventListener("click", function () {
+    setWho(who === "wyh" ? "hky" : "wyh");
+    renderNotes();
   });
 
   document.getElementById("noteAdd").addEventListener("click", function () {
     var el = document.getElementById("noteText");
     var t = el.value.trim();
     if (!t) return;
-    var note = { id: uid(), from: who, text: t, ts: Date.now() };
+    var note = { id: uid(), from: whoLabel(who), text: t, ts: Date.now() };
     DB.notes.push(note);
     el.value = ""; renderNotes(); Store.put("notes", note);
   });
@@ -829,8 +843,8 @@
   var gateBtn = document.getElementById("gateGo");
   // 两把钥匙：同一句话，进门的人不同
   var KEYS = [
-    { ans: "我喜欢你嘻嘻", who: "她" },
-    { ans: "喜欢猫猫", who: "我" }
+    { ans: "我喜欢你嘻嘻", who: "hky" },
+    { ans: "喜欢猫猫", who: "wyh" }
   ];
 
   function gateNorm(s) {
@@ -847,7 +861,7 @@
       localStorage.setItem(GATE_KEY, "1");
       localStorage.setItem(WHO_KEY, who);
     } catch (e) {}
-    gateMsg.textContent = who === "我" ? "对上了。是你呀。" : "对上了。";
+    gateMsg.textContent = who === "wyh" ? "对上了。是你呀。" : "对上了。";
     setWho(who);
     document.body.classList.add("gate-lit");
     setTimeout(function () { document.body.classList.add("gate-done"); }, 700);
@@ -871,7 +885,7 @@
       if (v === gateNorm(KEYS[i].ans)) { gateOpen(KEYS[i].who); return; }
     }
     // 板子上只刻了「我喜欢你」四个字的话，也不至于把人挡在门外
-    if (v === gateNorm("我喜欢你")) { gateOpen("她"); return; }
+    if (v === gateNorm("我喜欢你")) { gateOpen("hky"); return; }
     gateFail();
   });
   gateInput.addEventListener("keydown", function (e) {
