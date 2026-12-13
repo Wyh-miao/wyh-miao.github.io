@@ -23,6 +23,9 @@
     --field: #fffdf9;
     --navbg: #f4efe6;
     --topbg: #faf7f0;
+    --bark: #8f6e4d;
+    --leaf: #7fa373;
+    --leaf2: #a8c298;
   }
   body.dark {
     color-scheme: dark;
@@ -40,6 +43,9 @@
     --field: #2a2724;
     --navbg: #22201e;
     --topbg: #1b1a19;
+    --bark: #957754;
+    --leaf: #6f9265;
+    --leaf2: #8aa87d;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -153,12 +159,13 @@
     flex-direction: column; justify-content: center; gap: 5px; text-align: left;
   }
   .photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-  .photo .cap { font-size: 11px; color: var(--muted); padding: 6px 8px; }
+  .photo .cap { font-size: 14px; color: var(--text2); padding: 7px 9px; line-height: 1.45; }
   .photo .del { position: absolute; right: 5px; top: 5px; z-index: 3; border: 0; border-radius: 50%; width: 23px; height: 23px; background: rgba(0,0,0,.5); color: #fff; font-size: 15px; cursor: pointer; }
-  .photo-back .bt { font-size: 12px; color: var(--text); line-height: 1.5; word-break: break-word; }
-  .photo-back .bm { font-size: 10px; color: var(--muted); }
-  .photo-back .bw { font-size: 10px; color: var(--accent); }
-  .photo-back .bh { font-size: 10px; color: var(--faint); }
+  .photo-back .bt { font-size: 15px; color: var(--text); line-height: 1.5; word-break: break-word; }
+  .photo-back .bm { font-size: 12px; color: var(--muted); }
+  .photo-back .bw { font-size: 12px; color: var(--accent); }
+  .photo-back .bh { font-size: 11px; color: var(--faint); }
+  .photo-back .capedit { position:absolute; right:8px; top:8px; border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent); border-radius:7px; font-size:12px; padding:3px 9px; cursor:pointer; }
   .ann { display: flex; align-items: center; gap: 12px; }
   .ann .days { min-width: 60px; text-align: center; }
   .ann .days b { display: block; font-size: 21px; font-weight: 500; color: var(--accent); }
@@ -186,38 +193,67 @@
   .req-card .btn.ok { background: var(--accent); color: #fff; border-color: var(--accent); }
   .req-card .btn.no { background: transparent; color: var(--muted); }
 
-  /* ---- 时间轴树 ---- */
+  /* ---- 一棵真正的树 ---- */
   .tree-wrap { margin: 4px 0 10px; }
-  .tree-title { font-size: 13px; color: var(--text2); margin-bottom: 12px; padding-left: 4px; }
-  .tree { position: relative; padding-left: 34px; }
-  .tree::before {
-    content: ""; position: absolute; left: 13px; top: 6px; bottom: 6px; width: 2px;
-    background: linear-gradient(to bottom, var(--accent), var(--line) 92%);
-    border-radius: 2px;
-  }
-  .tree-node { position: relative; margin-bottom: 14px; }
-  .tree-node::before {
-    content: ""; position: absolute; left: -27px; top: 9px;
-    width: 11px; height: 11px; border-radius: 50%;
-    background: var(--bg); border: 2px solid var(--accent);
-  }
-  .tree-node.leaf::before { background: var(--accent); }
-  .tree-node .tdate { font-size: 11px; color: var(--warm); margin-bottom: 3px; }
+  .tree-title { font-size: 13px; color: var(--text2); margin-bottom: 2px; padding-left: 4px; }
+  .tree { position: relative; padding: 52px 0 36px; }
+  .tree-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+  .tree-node { position: relative; z-index: 1; width: 43%; margin-bottom: 18px; }
+  .tree-node.side-l { margin-right: 57%; }
+  .tree-node.side-r { margin-left: 57%; }
+  .tree-node .tdate { font-size: 10.5px; color: var(--warm); margin: 0 0 4px 2px; }
   .tree-node .tcard {
-    background: var(--card); border: 1px solid var(--line); border-radius: 9px;
-    padding: 10px 11px; display: flex; gap: 10px; align-items: flex-start;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 9px; display: flex; gap: 8px; align-items: center;
+    box-shadow: 0 1px 5px rgba(0,0,0,.05);
   }
   .tree-node .tthumb {
-    width: 52px; height: 52px; border-radius: 7px; object-fit: cover;
+    width: 40px; height: 40px; border-radius: 7px; object-fit: cover;
     border: 1px solid var(--line); flex: none; background: var(--field);
   }
   .tree-node .tthumb.ph { display: flex; align-items: center; justify-content: center;
-    font-size: 20px; color: var(--accent); }
+    font-size: 18px; color: var(--accent); }
   .tree-node .tbody { flex: 1; min-width: 0; }
-  .tree-node .ttitle { font-size: 13px; color: var(--text); line-height: 1.5; word-break: break-word; }
-  .tree-node .tsub { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .tree-node .tmore { font-size: 11px; color: var(--accent); margin-top: 6px; display: inline-block; }
-  .tree-empty { font-size: 12px; color: var(--faint); padding: 10px 4px 20px; }
+  .tree-node .ttitle { font-size: 12px; color: var(--text); line-height: 1.45; word-break: break-word; }
+  .tree-node .tsub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .tree-node .tmore { font-size: 10px; color: var(--accent); margin-top: 4px; display: inline-block; }
+  .tree-empty { font-size: 12px; color: var(--faint); padding: 24px 4px; text-align: center; }
+  /* 评论 */
+  .cmt { padding:9px 0; border-bottom:1px solid var(--line); }
+  .cmt:last-child { border-bottom:0; }
+  .cmt .meta { font-size:11px; color:var(--muted); margin-bottom:3px; }
+  .cmt .meta b { color:var(--accent); font-weight:500; }
+  .cmt .txt { font-size:13px; color:var(--text); line-height:1.6; word-break:break-word; white-space:pre-wrap; }
+  .cmt .del { float:right; border:0; background:none; color:var(--faint); font-size:15px; cursor:pointer; }
+  .cmt-count { font-size:12px; color:var(--accent); margin-top:6px; display:inline-block; }
+  .photo .cmtbtn { position:absolute; left:5px; bottom:5px; z-index:3; border:0; border-radius:7px;
+    background:rgba(0,0,0,.5); color:#fff; font-size:11px; padding:3px 7px; cursor:pointer; }
+  /* 反馈 */
+  .fb { margin-bottom:10px; }
+  .fb .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:6px; margin-right:6px; }
+  .fb .tag.bug { background:var(--accent-soft); color:var(--accent); }
+  .fb .tag.idea { background:rgba(127,163,115,.16); color:var(--leaf); }
+  .notice-item { padding:11px 0; border-bottom:1px solid var(--line); }
+  .notice-item:last-child { border-bottom:0; }
+  .notice-item .nt { font-size:13px; color:var(--text); line-height:1.6; }
+  .notice-item .btn { margin-top:8px; font-size:12px; padding:7px 14px; }
+  /* 访客模式：空壳，只看「敬请期待」 */
+  body.guest nav { display:none; }
+  body.guest .view.on { display:none; }
+  body.guest #reqBar { display:none; }
+  body.guest #v-guest.on {
+    display:flex !important; flex-direction:column; align-items:center; justify-content:center;
+    min-height:64vh; text-align:center;
+  }
+  #v-guest .g-mark { font-size:40px; margin-bottom:14px; line-height:1; }
+  #v-guest h2 { font-size:19px; font-weight:500; color:var(--text); margin:0 0 10px; }
+  #v-guest p { font-size:13px; color:var(--muted); margin:0; line-height:1.7; }
+  .guest-back { display:none; }
+  body.guest .guest-back { display:inline-block; }
+  body.guest .together { display:none; }             /* 访客看不到在一起天数 */
+  body.guest #fbList { display:none; }              /* 访客只写不看 */
+  body.guest.fb-open #v-guest.on { display:none !important; }
+  body.guest.fb-open #v-feedback.on { display:block !important; }
   .legacy-card { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 9px; padding: 14px; margin-bottom: 12px; }
   .legacy-card .date { font-size: 11px; color: var(--accent); }
   .legacy-card h3 { margin: 5px 0 10px; font-size: 15px; font-weight: 500; }
@@ -394,6 +430,30 @@
       </div>
       <div id="memoList"></div>
     </section>
+
+    <section class="view" id="v-feedback">
+      <div class="card">
+        <button class="btn ghost guest-back" id="guestBack" style="margin-bottom:10px">‹ 返回</button>
+        <h2>说点什么</h2>
+        <div class="tip" style="margin:0 0 9px">发现 BUG 或有任何想法，写下来，对方也能看到。</div>
+        <div class="seg" id="fbType">
+          <button class="on" data-ft="bug">BUG 反馈</button>
+          <button data-ft="idea">意见征集</button>
+        </div>
+        <textarea id="fbText" placeholder="写下你发现的问题或想说的意见……"></textarea>
+        <div class="row" style="margin-top:10px;justify-content:flex-end">
+          <button class="btn" id="fbAdd">发出去</button>
+        </div>
+      </div>
+      <div id="fbList"></div>
+    </section>
+
+    <section class="view" id="v-guest">
+      <div class="g-mark">🌱</div>
+      <h2>敬请期待</h2>
+      <p>这里还在长大，<br>等到时候，再请你进来坐坐。</p>
+      <button class="btn" id="guestFbBtn" style="margin-top:22px">提个意见</button>
+    </section>
   </main>
 
   <nav>
@@ -402,6 +462,7 @@
     <button data-v="photos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>照片墙</button>
     <button data-v="anns"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>纪念日</button>
     <button data-v="memos"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg>回忆集</button>
+    <button data-v="feedback"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>反馈</button>
   </nav>
 
   <div class="mask" id="mask"><img id="maskImg" alt="照片"></div>
@@ -421,6 +482,38 @@
       </div>
     </div>
   </div>
+  <div class="edit-mask" id="capMask">
+    <div class="edit-box">
+      <div class="edit-title">改备注</div>
+      <textarea id="capEdit" placeholder="写一句备注" style="min-height:88px"></textarea>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn ghost" id="capCancel">取消</button>
+        <button class="btn" id="capSave">保存</button>
+      </div>
+    </div>
+  </div>
+  <div class="edit-mask" id="commentMask">
+    <div class="edit-box" style="max-height:78vh;overflow:auto">
+      <div class="edit-title" id="commentTitle">评论</div>
+      <div id="commentList" style="max-height:46vh;overflow:auto;margin:8px 0"></div>
+      <textarea id="commentInput" placeholder="说点什么……" style="min-height:64px"></textarea>
+      <div class="row" style="margin-top:10px;justify-content:flex-end">
+        <button class="btn ghost" id="commentClose">关闭</button>
+        <button class="btn" id="commentSend">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-mask" id="noticeMask">
+    <div class="edit-box">
+      <div class="edit-title">有新的消息</div>
+      <div id="noticeList" style="margin:8px 0"></div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn ghost" id="noticeLater">以后再说</button>
+      </div>
+    </div>
+  </div>
+
   <div class="legacy-mask" id="legacyMask">
     <button class="close" id="closeLegacy" aria-label="关闭">×</button>
     <iframe id="legacyFrame" title="那一天"></iframe>
@@ -461,7 +554,7 @@
     } catch (e) {}
   })();
 
-  var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [], reqs: [] };
+  var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [], reqs: [], feedback: [], pcomments: [] };
   var who = "wyh", repeat = true, pendingMemoImage = null;
   try { who = localStorage.getItem(WHO_KEY) || "wyh"; } catch (e) {}
   who = whoLabel(who);
@@ -473,7 +566,14 @@
     var tp = document.getElementById("topWho");
     if (tp) tp.textContent = w;
     var wt = document.getElementById("whoTip");
-    if (wt) wt.textContent = "现在是 " + who + " 在说话";
+    if (wt) wt.textContent = who === "guest" ? "访客" : ("现在是 " + who + " 在说话");
+    // 访客模式：隐藏全部正常界面，只显示空壳「敬请期待」
+    document.body.classList.toggle("guest", who === "guest");
+    if (who === "guest") {
+      document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("on"); });
+      var gv = document.getElementById("v-guest");
+      if (gv) gv.classList.add("on");
+    }
     // 身份变了，待确认的删除请求也要按新视角重画
     if (typeof renderReqs === "function") renderReqs();
   }
@@ -586,18 +686,21 @@
   function whoLabel(w) {
     if (w === "我" || w === "wyh") return "wyh";
     if (w === "她" || w === "hky") return "hky";
+    if (w === "guest" || w === "访客") return "guest";
     return w || "";
   }
   function rowsToData(rows) {
-    var out = { notes: [], photos: [], anns: [], memos: [] };
+    var out = { notes: [], photos: [], anns: [], memos: [], feedback: [], pcomments: [] };
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i] || {}, p = r.payload || {};
       if (!p.id) p.id = r.id;
       if (r.kind === "room") { if (p.start) out.start = p.start; continue; }
       if (r.kind === "req") { (out.reqs = out.reqs || []).push(p); continue; }
+      if (r.kind === "feedback") { out.feedback.push(p); continue; }
+      if (r.kind === "pcomment") { out.pcomments.push(p); continue; }
       if (out[r.kind]) out[r.kind].push(p);
     }
-    ["notes", "photos", "anns", "memos"].forEach(function (k) {
+    ["notes", "photos", "anns", "memos", "feedback", "pcomments"].forEach(function (k) {
       out[k].sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
     });
     return out;
@@ -619,7 +722,8 @@
               if (!seen) out[op.kind].push(op.item);
             }
           }
-          ["notes", "photos", "anns", "memos"].forEach(function (k) {
+          ["notes", "photos", "anns", "memos", "feedback", "pcomments"].forEach(function (k) {
+            if (!out[k]) out[k] = [];
             out[k].sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
           });
           out.reqs = out.reqs || [];
@@ -774,12 +878,14 @@
           '<div class="photo-face"><img src="' + p.src + '" data-big="' + p.id + '" alt="照片">' +
           (p.cap ? '<div class="cap">' + esc(p.cap) + '</div>' : '') + '</div>' +
           '<div class="photo-back">' +
+            '<button class="capedit" data-edit-cap="' + p.id + '">改</button>' +
             '<div class="bt">' + esc(p.cap || "（没写备注）") + '</div>' +
             '<div class="bm">' + esc(dateStr) + '</div>' +
             '<div class="bw">' + esc(whoLabel(p.from)) + '</div>' +
             '<div class="bh">长按翻回正面</div>' +
           '</div>' +
         '</div>' +
+        '<button class="cmtbtn" data-comment="' + p.id + '">💬 ' + (DB.pcomments||[]).filter(function(c){return c.photoId===p.id;}).length + '</button>' +
         '<button class="del" data-del-photo="' + p.id + '">×</button>' +
         '</div>';
     }).join("");
@@ -955,8 +1061,8 @@
       box.innerHTML = '<div class="tree-empty">树还空着，等你们往上挂点东西。</div>';
       return;
     }
-    var html = "";
-    items.forEach(function (it) {
+    var html = '<svg class="tree-svg" id="treeSvg" preserveAspectRatio="none"></svg>';
+    items.forEach(function (it, i) {
       var thumb;
       if (it.kind === "photo") {
         thumb = '<img class="tthumb" src="' + it.obj.src + '" alt="照片" data-big="' + it.obj.id + '">';
@@ -974,7 +1080,8 @@
       if (it.kind === "memo") more = '<span class="tmore">去回忆集 ›</span>';
       if (it.kind === "ann") more = '<span class="tmore">去纪念日 ›</span>';
       if (it.kind === "note") more = '<span class="tmore">去悄悄话 ›</span>';
-      html += '<div class="tree-node' + (items.length <= 3 ? " leaf" : "") + '" data-tree-kind="' + it.kind + '">' +
+      var side = (i % 2 === 0) ? "side-l" : "side-r";
+      html += '<div class="tree-node ' + side + '" data-tree-kind="' + it.kind + '">' +
         '<div class="tdate">' + esc(it.date) + '</div>' +
         '<div class="tcard">' + thumb +
           '<div class="tbody"><div class="ttitle">' + esc(it.title) + '</div>' +
@@ -982,9 +1089,209 @@
         '</div></div>';
     });
     box.innerHTML = html;
+    requestAnimationFrame(function () { drawTree(); });
+    setTimeout(function () { drawTree(); }, 150);
   }
 
-  function renderAll() { tick(); renderNotes(); renderPhotos(); renderAnns(); renderMemos(); renderReqs(); renderTree(); }
+  // 按节点的实际位置画一棵 SVG 树：树干、树冠、树根、枝桠与果实
+  function drawTree() {
+    var box = document.getElementById("tree");
+    var svg = document.getElementById("treeSvg");
+    if (!box || !svg || !box.clientWidth || !box.offsetHeight) return;
+    var W = box.clientWidth, H = box.offsetHeight;
+    var cx = W / 2, trunkTop = 34;
+    var nodes = box.querySelectorAll(".tree-node");
+    var p = [];
+    // 树根
+    p.push('<path d="M'+cx+' '+(H-6)+' Q '+(cx-30)+' '+(H-3)+' '+(cx-46)+' '+(H-18)+'" fill="none" stroke="var(--bark)" stroke-width="3" stroke-linecap="round"/>');
+    p.push('<path d="M'+cx+' '+(H-6)+' Q '+(cx+30)+' '+(H-3)+' '+(cx+46)+' '+(H-18)+'" fill="none" stroke="var(--bark)" stroke-width="3" stroke-linecap="round"/>');
+    p.push('<path d="M'+cx+' '+(H-6)+' Q '+(cx-8)+' '+(H-1)+' '+(cx-12)+' '+(H+4)+'" fill="none" stroke="var(--bark)" stroke-width="2.4" stroke-linecap="round"/>');
+    // 主干（略带弧度）+ 一道高光
+    p.push('<path d="M'+cx+' '+(H-10)+' C '+(cx+9)+' '+(H*0.7)+' '+(cx-9)+' '+(H*0.35)+' '+cx+' '+trunkTop+'" fill="none" stroke="var(--bark)" stroke-width="6" stroke-linecap="round"/>');
+    p.push('<path d="M'+(cx+2)+' '+(H-12)+' C '+(cx+11)+' '+(H*0.7)+' '+(cx-7)+' '+(H*0.35)+' '+(cx+2)+' '+(trunkTop+3)+'" fill="none" stroke="var(--leaf2)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>');
+    // 树冠
+    var cy = 18;
+    var crowns = [[-30,8,17,10,-18],[0,-2,20,12,0],[30,8,17,10,18],[-15,-12,14,9,-8],[15,-12,14,9,8]];
+    crowns.forEach(function (c, i) {
+      p.push('<ellipse cx="'+(cx+c[0])+'" cy="'+(cy+c[1])+'" rx="'+c[2]+'" ry="'+c[3]+'" fill="var(--'+(i%2?'leaf':'leaf2')+')" opacity=".9" transform="rotate('+c[4]+' '+(cx+c[0])+' '+(cy+c[1])+')"/>');
+    });
+    // 枝桠 + 叶 + 果实
+    Array.prototype.forEach.call(nodes, function (node, i) {
+      var ny = node.offsetTop + node.offsetHeight / 2;
+      var left = node.classList.contains("side-l");
+      var edge = left ? (node.offsetLeft + node.offsetWidth) : node.offsetLeft;
+      var ay = Math.max(trunkTop + 8, ny - 15);
+      var ex = left ? (edge + 3) : (edge - 3);
+      p.push('<path d="M'+cx+' '+ay+' C '+(left?cx-20:cx+20)+' '+(ay-3)+' '+(left?ex+18:ex-18)+' '+ny+' '+ex+' '+ny+'" fill="none" stroke="var(--bark)" stroke-width="2.6" stroke-linecap="round"/>');
+      var lx = (cx + ex) / 2, ly = (ay + ny) / 2 - 4;
+      p.push('<ellipse cx="'+lx+'" cy="'+ly+'" rx="7" ry="3.4" fill="var(--leaf)" opacity=".8" transform="rotate('+(left?-30:30)+' '+lx+' '+ly+')"/>');
+      var kind = node.getAttribute("data-tree-kind");
+      var fruit = kind === "memo" ? "var(--warm)" : (kind === "ann" ? "var(--leaf)" : "var(--accent)");
+      p.push('<circle cx="'+ex+'" cy="'+ny+'" r="4.6" fill="'+fruit+'" opacity=".95"/>');
+    });
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = p.join("");
+  }
+  window.addEventListener("resize", function () { drawTree(); });
+
+  // ===== BUG反馈 / 意见征集 =====
+  function renderFeedback() {
+    var box = document.getElementById("fbList");
+    if (!box) return;
+    var list = (DB.feedback || []).slice().reverse();
+    if (!list.length) { box.innerHTML = '<div class="empty">还没有人留言</div>'; return; }
+    box.innerHTML = list.map(function (f) {
+      var isBug = f.type === "bug";
+      var canDel = whoLabel(f.from) === who;
+      return '<div class="item fb" data-fb="' + f.id + '">' +
+        '<span class="tag ' + (isBug ? "bug" : "idea") + '">' + (isBug ? "BUG" : "意见") + '</span>' +
+        '<div class="meta"><span class="who">' + esc(whoLabel(f.from) === "guest" ? "访客" : whoLabel(f.from)) + '</span>' +
+        '<span>' + esc(fmtTime(f.ts)) + '</span>' +
+        (canDel ? '<button class="del" data-del-fb="' + f.id + '">×</button>' : '') + '</div>' +
+        '<div class="body">' + esc(f.text) + '</div></div>';
+    }).join("");
+  }
+
+  // ===== 照片评论弹窗 =====
+  var commentPhotoId = null;
+  function renderCommentList() {
+    var box = document.getElementById("commentList");
+    if (!box || !commentPhotoId) return;
+    var list = (DB.pcomments || []).filter(function (c) { return c.photoId === commentPhotoId; });
+    if (!list.length) { box.innerHTML = '<div class="empty">还没有评论，来说第一句</div>'; return; }
+    box.innerHTML = list.map(function (c) {
+      var mine = whoLabel(c.from) === who;
+      return '<div class="cmt"><div class="meta"><b>' +
+        esc(whoLabel(c.from) === "guest" ? "访客" : whoLabel(c.from)) + '</b> · ' + esc(fmtTime(c.ts)) +
+        (mine ? '<button class="del" data-del-cmt="' + c.id + '">×</button>' : '') +
+        '</div><div class="txt">' + esc(c.text) + '</div></div>';
+    }).join("");
+  }
+  function openComment(photoId) {
+    commentPhotoId = photoId;
+    renderCommentList();
+    document.getElementById("commentMask").classList.add("on");
+    setTimeout(function () { try { document.getElementById("commentInput").focus(); } catch (e) {} }, 200);
+  }
+  function closeComment() { commentPhotoId = null; document.getElementById("commentMask").classList.remove("on"); }
+  document.getElementById("commentClose").addEventListener("click", closeComment);
+  document.getElementById("commentMask").addEventListener("click", function (e) {
+    if (e.target === document.getElementById("commentMask")) closeComment();
+  });
+  document.getElementById("commentSend").addEventListener("click", function () {
+    if (!commentPhotoId) return;
+    var text = document.getElementById("commentInput").value.trim();
+    if (!text) { window.alert("写点什么再发吧。"); return; }
+    var c = { id: "cmt_" + uid(), photoId: commentPhotoId, text: text, from: whoLabel(who), ts: Date.now() };
+    DB.pcomments = DB.pcomments || [];
+    DB.pcomments.push(c);
+    document.getElementById("commentInput").value = "";
+    renderCommentList();
+    renderPhotos();
+    Store.put("pcomments", c);
+  });
+
+  // 发布反馈
+  var fbType = "bug";
+  document.querySelectorAll("#fbType button").forEach(function (b) {
+    b.addEventListener("click", function () { fbType = b.getAttribute("data-ft"); });
+  });
+  document.getElementById("fbAdd").addEventListener("click", function () {
+    var text = document.getElementById("fbText").value.trim();
+    if (!text) { window.alert("写点什么再发出去吧。"); return; }
+    var f = { id: "fb_" + uid(), type: fbType, text: text, from: whoLabel(who), ts: Date.now() };
+    DB.feedback = DB.feedback || [];
+    DB.feedback.push(f);
+    document.getElementById("fbText").value = "";
+    renderFeedback();
+    Store.put("feedback", f);
+    window.alert(who === "guest" ? "发出去了，对方会知道是访客留的。" : "发出去了，对方下次进来就能看到。");
+  });
+
+  // ===== 未读提醒：待确认请求 / 新反馈 / 新评论 =====
+  var SEEN_KEY = "couple-notice-seen-v1";
+  var dataReady = false, noticeChecked = false;
+  function getSeen() { try { return parseInt(localStorage.getItem(SEEN_KEY) || "0", 10) || 0; } catch (e) { return 0; } }
+  function setSeen(t) { try { localStorage.setItem(SEEN_KEY, String(t || Date.now())); } catch (e) {} }
+  function collectNotices() {
+    if (who === "guest") return [];   // 访客不弹这些
+    var seen = getSeen();
+    var out = [];
+    // 待我确认的请求（对方发起的）
+    (DB.reqs || []).forEach(function (r) {
+      if (whoLabel(r.from) !== who) {
+        out.push({ text: whoLabel(r.from) + " 请求删除" + kindName(r.kind) + "「" + (r.title || "") + "」，等你确认", go: "home" });
+      }
+    });
+    // 新反馈
+    (DB.feedback || []).forEach(function (f) {
+      if (whoLabel(f.from) !== who && (f.ts || 0) > seen) {
+        var fn = whoLabel(f.from) === "guest" ? "访客" : whoLabel(f.from);
+        out.push({ text: fn + " 发了一条" + (f.type === "bug" ? "BUG 反馈" : "意见") + "：" + (f.text || "").slice(0, 40), go: "feedback" });
+      }
+    });
+    // 新评论
+    (DB.pcomments || []).forEach(function (c) {
+      if (whoLabel(c.from) !== who && (c.ts || 0) > seen) {
+        var cn = whoLabel(c.from) === "guest" ? "访客" : whoLabel(c.from);
+        out.push({ text: cn + " 评论了一张照片：" + (c.text || "").slice(0, 40), go: "photo:" + c.photoId });
+      }
+    });
+    return out;
+  }
+  function goNotice(go) {
+    document.getElementById("noticeMask").classList.remove("on");
+    setSeen();
+    if (go === "home" || go === "feedback") {
+      var b = document.querySelector('nav button[data-v="' + go + '"]');
+      if (b) b.click();
+    } else if (go.indexOf("photo:") === 0) {
+      var pb = document.querySelector('nav button[data-v="photos"]');
+      if (pb) pb.click();
+      var pid = go.slice(6);
+      setTimeout(function () { openComment(pid); }, 200);
+    }
+  }
+  function showNotices(list) {
+    if (!list.length) { setSeen(); return; }
+    var box = document.getElementById("noticeList");
+    box.innerHTML = list.map(function (n, i) {
+      return '<div class="notice-item"><div class="nt">' + esc(n.text) + '</div>' +
+        '<button class="btn" data-go-notice="' + i + '">去看看 ›</button></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-go-notice]"), function (btn) {
+      btn.addEventListener("click", function () {
+        goNotice(list[parseInt(btn.getAttribute("data-go-notice"), 10)].go);
+      });
+    });
+    document.getElementById("noticeMask").classList.add("on");
+  }
+  function maybeCheckNotices() {
+    if (noticeChecked || !dataReady) return;
+    if (document.body.classList.contains("gate-on")) return;  // 门还没答，先不弹
+    noticeChecked = true;
+    showNotices(collectNotices());
+  }
+  document.getElementById("noticeLater").addEventListener("click", function () {
+    document.getElementById("noticeMask").classList.remove("on");
+    setSeen();
+  });
+
+  // 访客：空壳页 <-> 反馈入口
+  document.getElementById("guestFbBtn").addEventListener("click", function () {
+    document.body.classList.add("fb-open");
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("on"); });
+    var f = document.getElementById("v-feedback");
+    if (f) f.classList.add("on");
+  });
+  document.getElementById("guestBack").addEventListener("click", function () {
+    document.body.classList.remove("fb-open");
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("on"); });
+    var g = document.getElementById("v-guest");
+    if (g) g.classList.add("on");
+  });
+
+  function renderAll() { tick(); renderNotes(); renderPhotos(); renderAnns(); renderMemos(); renderReqs(); renderFeedback(); renderTree(); }
 
   function boot() {
     loadSdk(function (ok) {
@@ -992,6 +1299,7 @@
       Store.loadAll().then(function (data) {
         for (var k in data) if (data[k] !== undefined && data[k] !== null) DB[k] = data[k];
         renderAll();
+        dataReady = true; maybeCheckNotices();
         if (cloudOK) { flushPending(); setInterval(cloudRefresh, 15000); }
       });
     });
@@ -1155,6 +1463,37 @@
   function closeEdit() { editingId = null; editMask.classList.remove("on"); }
   document.getElementById("edCancel").addEventListener("click", closeEdit);
   editMask.addEventListener("click", function (e) { if (e.target === editMask) closeEdit(); });
+
+  // 照片备注的编辑弹窗
+  var capMask = document.getElementById("capMask");
+  var capEditId = null;
+  function openCapEdit(id) {
+    var p = DB.photos.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    capEditId = id;
+    document.getElementById("capEdit").value = p.cap || "";
+    capMask.classList.add("on");
+    setTimeout(function () { try { document.getElementById("capEdit").focus(); } catch (e) {} }, 200);
+  }
+  function closeCapEdit() { capEditId = null; capMask.classList.remove("on"); }
+  document.getElementById("capCancel").addEventListener("click", closeCapEdit);
+  capMask.addEventListener("click", function (e) { if (e.target === capMask) closeCapEdit(); });
+  document.getElementById("capSave").addEventListener("click", function () {
+    if (!capEditId) return;
+    var p = DB.photos.filter(function (x) { return x.id === capEditId; })[0];
+    if (!p) { closeCapEdit(); return; }
+    var cap = document.getElementById("capEdit").value.trim();
+    if (!cap) { window.alert("写一句备注再保存吧。"); return; }
+    var before = p.cap || "（没写备注）";
+    if (!window.confirm("确定改备注吗？\n\n现在：" + before + "\n改成：" + cap)) return;
+    p.cap = cap;
+    p.edited = Date.now();
+    p.editedBy = whoLabel(who);
+    closeCapEdit();
+    renderPhotos();
+    renderTree();
+    Store.put("photos", p);
+  });
   document.getElementById("edSave").addEventListener("click", function () {
     if (!editingId) return;
     var m = DB.memos.filter(function (x) { return x.id === editingId; })[0];
@@ -1180,7 +1519,7 @@
   });
 
   // ===== 删除需要对方点头 =====
-  var KIND_LABEL = { memos: "一段回忆", photos: "一张照片", notes: "一句悄悄话", anns: "一个纪念日" };
+  var KIND_LABEL = { memos: "一段回忆", photos: "一张照片", notes: "一句悄悄话", anns: "一个纪念日", feedback: "一条留言" };
   function kindName(k) { return KIND_LABEL[k] || "一条记录"; }
   function itemTitle(kind, id) {
     var arr = DB[kind] || [];
@@ -1298,9 +1637,21 @@
     }
     // 点一下照片：翻着的翻回来，没翻的照常放大
     var flipEl = t.closest ? t.closest(".photo") : null;
-    if (flipEl && !t.dataset.delPhoto && !t.dataset.big) {
+    if (flipEl && !t.dataset.delPhoto && !t.dataset.big && !t.dataset.editCap && !t.dataset.comment) {
       if (flipEl.classList.contains("flipped")) { flipEl.classList.remove("flipped"); return; }
     }
+    if (t.dataset.comment) { openComment(t.dataset.comment); return; }
+    if (t.dataset.delFb) {
+      if (!window.confirm("删掉这条留言？")) return;
+      DB.feedback = (DB.feedback||[]).filter(function(x){return x.id!==t.dataset.delFb;});
+      renderFeedback(); Store.del("feedback", t.dataset.delFb); return;
+    }
+    if (t.dataset.delCmt) {
+      if (!window.confirm("删掉这条评论？")) return;
+      DB.pcomments = (DB.pcomments||[]).filter(function(x){return x.id!==t.dataset.delCmt;});
+      renderCommentList(); renderPhotos(); Store.del("pcomments", t.dataset.delCmt); return;
+    }
+    if (t.dataset.editCap) { openCapEdit(t.dataset.editCap); return; }
     if (t.dataset.editMemo) { openEdit(t.dataset.editMemo); return; }
     if (t.dataset.reqOk) {
       var rOk = (DB.reqs || []).filter(function (x) { return x.id === t.dataset.reqOk; })[0];
@@ -1393,7 +1744,8 @@
   // 两把钥匙：同一句话，进门的人不同
   var KEYS = [
     { ans: "我喜欢你嘻嘻", who: "hky" },
-    { ans: "喜欢猫猫", who: "wyh" }
+    { ans: "喜欢猫猫", who: "wyh" },
+    { ans: "我是访客", who: "guest" }
   ];
 
   function gateNorm(s) {
@@ -1409,13 +1761,20 @@
     // 只记住「这台设备是谁」，不记住「已通过」——
     // 每次打开都要重新答一次，才不会两个人的视角串掉。
     try { localStorage.setItem(WHO_KEY, who); } catch (e) {}
-    gateMsg.textContent = who === "wyh" ? "对上了。是你呀。" : "对上了。";
+    gateMsg.textContent = who === "wyh" ? "对上了。是你呀。" : (who === "guest" ? "欢迎光临。" : "对上了。");
+    if (who !== "guest") {
+      var gv0 = document.getElementById("v-guest");
+      if (gv0) gv0.classList.remove("on");
+      var hb = document.querySelector('nav button[data-v="home"]');
+      if (hb) hb.click();
+    }
     setWho(who);
 
     document.body.classList.add("gate-lit");
     setTimeout(function () { document.body.classList.add("gate-done"); }, 700);
     setTimeout(function () {
       document.body.classList.remove("gate-on", "gate-lit", "gate-done");
+      maybeCheckNotices();
     }, 1400);
   }
   function gateFail() {
