@@ -111,6 +111,10 @@
     background: transparent; color: var(--muted); font-size: 12px; font-family: inherit; cursor: pointer;
   }
   .seg button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .who-line { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .who-tag { font-size: 12px; color: var(--accent); border: 1px solid var(--accent);
+    background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+  .who-hint { font-size: 12px; color: var(--muted); }
   .item {
     position: relative; background: var(--card); border: 1px solid var(--line);
     border-radius: 9px; padding: 12px 13px; margin-bottom: 9px;
@@ -206,7 +210,7 @@
     <div class="heart">从 2026.11.12 开始</div>
     <h1>我们的空间</h1>
     <button class="theme" id="themeBtn" aria-label="切换深浅色"></button>
-    <div class="together">在一起 <b id="topDays">0</b> 天</div>
+    <div class="together">在一起 <b id="topDays">0</b> 天 · <span id="topWho">我</span></div>
   </div>
 
   <main>
@@ -231,9 +235,9 @@
     <section class="view" id="v-notes">
       <div class="card">
         <h2>说一句悄悄话</h2>
-        <div class="seg">
-          <button class="on" data-who="我">我说的</button>
-          <button data-who="她">她说的</button>
+        <div class="who-line">
+          <span class="who-tag" id="whoTag">我</span>
+          <span class="who-hint" id="whoTip">现在是你在说话</span>
         </div>
         <textarea id="noteText" placeholder="想说就说，不用修饰……"></textarea>
         <div class="row" style="margin-top:10px;justify-content:flex-end">
@@ -330,6 +334,17 @@
   var KEY = "couple-space-v1";
   var DB = { start: "2026-11-12", notes: [], photos: [], anns: [], memos: [] };
   var who = "我", repeat = true, pendingMemoImage = null;
+  try { who = localStorage.getItem(WHO_KEY) || "我"; } catch (e) {}
+  function setWho(w) {
+    who = w;
+    try { localStorage.setItem(WHO_KEY, w); } catch (e) {}
+    var el = document.getElementById("whoTag");
+    if (el) el.textContent = w;
+    var tp = document.getElementById("topWho");
+    if (tp) tp.textContent = w;
+    var wt = document.getElementById("whoTip");
+    if (wt) wt.textContent = w === "我" ? "现在是你在说话" : "现在是她在说话";
+  }
 
   // ===== 数据层 =====
   // 云端：腾讯云 CloudBase（PG 模式），一张表 space_items 装下所有内容。
@@ -370,6 +385,47 @@
   function saveLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(DB)); }
     catch (e) { alert("本地空间存不下了，接上云之后就没有这个限制了。"); }
+  }
+
+  // 云端没连上时写下的东西先记在这个队列里，
+  // 等云端连上（白名单生效后）自动补传上去，不让内容白丢。
+  var PEND_KEY = "couple-pending-v1";
+  function pendingAll() {
+    try { return JSON.parse(localStorage.getItem(PEND_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function pendingSave(list) {
+    try { localStorage.setItem(PEND_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function pendingAdd(op) {
+    var list = pendingAll();
+    list.push(op);
+    pendingSave(list);
+  }
+  async function flushPending() {
+    if (!cloudOK) return 0;
+    var list = pendingAll();
+    if (!list.length) return 0;
+    var done = 0;
+    for (var i = 0; i < list.length; i++) {
+      var op = list[i];
+      try {
+        if (op.op === "del") {
+          await withAuth(function (db) { return db.from(CLOUD_TABLE).delete().eq("id", op.id); });
+        } else {
+          await withAuth(function (db) {
+            return db.from(CLOUD_TABLE).upsert(
+              { id: op.item.id, kind: op.kind, payload: op.item }, { onConflict: "id" });
+          });
+        }
+        done++;
+      } catch (e) { break; }   // 网络还没好，停下，下次再试
+    }
+    if (done) {
+      pendingSave(list.slice(done));
+      if (done === list.length) setCloudState("云端已连接 · 两个人共用这一份", false);
+    }
+    return done;
   }
 
   async function rdbRun(fn) {
@@ -414,14 +470,29 @@
         try {
           var res = await withAuth(function (db) { return db.from(CLOUD_TABLE).select(); });
           var out = rowsToData(res.data || []);
+          // 把还留在本地的待同步内容一起显示出来，别让它看起来像丢了
+          var pl = pendingAll();
+          for (var i = 0; i < pl.length; i++) {
+            var op = pl[i];
+            if (op.op === "put" && out[op.kind]) {
+              var seen = false;
+              for (var j = 0; j < out[op.kind].length; j++) if (out[op.kind][j].id === op.item.id) seen = true;
+              if (!seen) out[op.kind].push(op.item);
+            }
+          }
+          ["notes", "photos", "anns", "memos"].forEach(function (k) {
+            out[k].sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+          });
           setCloudState("云端已连接 · 两个人共用这一份", false);
+          flushPending();
           return out;
         } catch (e) {
           cloudErr = (e && e.message) || "读取失败";
-          setCloudState("云端没连上：" + cloudErr, true);
+          setCloudState("云端没连上：" + cloudErr + "· 内容只存在这台手机上", true);
         }
       } else {
-        setCloudState(CLOUD_ENV ? "云端没连上：" + (cloudErr || "未知原因") : "云端未配置（本地单机版）", true);
+        setCloudState(CLOUD_ENV ? "云端没连上：" + (cloudErr || "未知原因") + "· 内容只存在这台手机上"
+          : "云端未配置·内容只存在这台手机上", true);
       }
       try {
         var raw = localStorage.getItem(KEY);
@@ -435,25 +506,27 @@
     },
     async put(kind, item) {
       saveLocal();
-      if (!cloudOK) return;
+      if (!cloudOK) { pendingAdd({ op: "put", kind: kind, item: item }); return; }
       try {
         await withAuth(function (db) {
           return db.from(CLOUD_TABLE).upsert({ id: item.id, kind: kind, payload: item }, { onConflict: "id" });
         });
-        setCloudState("云端已连接 · 刚写进去的", false);
+        setCloudState("云端已连接 · 两个人共用这一份", false);
       } catch (e) {
         cloudErr = (e && e.message) || "写入失败";
-        setCloudState("云端写入失败：" + cloudErr, true);
+        pendingAdd({ op: "put", kind: kind, item: item });
+        setCloudState("云端写入失败：" + cloudErr + "· 已存本地，联网后自动补上", true);
       }
     },
     async del(kind, id) {
       saveLocal();
-      if (!cloudOK) return;
+      if (!cloudOK) { pendingAdd({ op: "del", kind: kind, id: id }); return; }
       try {
         await withAuth(function (db) { return db.from(CLOUD_TABLE).delete().eq("id", id); });
       } catch (e) {
         cloudErr = (e && e.message) || "删除失败";
-        setCloudState("云端删除失败：" + cloudErr, true);
+        pendingAdd({ op: "del", kind: kind, id: id });
+        setCloudState("云端删除失败：" + cloudErr + "· 已记下，联网后自动生效", true);
       }
     },
     async putStart(v) {
@@ -475,6 +548,7 @@
     try {
       var res = await withAuth(function (db) { return db.from(CLOUD_TABLE).select(); });
       var out = rowsToData(res.data || []);
+      flushPending();
       var changed = false;
       ["notes", "photos", "anns", "memos"].forEach(function (k) {
         if (JSON.stringify(out[k]) !== JSON.stringify(DB[k])) changed = true;
@@ -587,7 +661,7 @@
       Store.loadAll().then(function (data) {
         for (var k in data) if (data[k] !== undefined && data[k] !== null) DB[k] = data[k];
         renderAll();
-        if (cloudOK) setInterval(cloudRefresh, 15000);
+        if (cloudOK) { flushPending(); setInterval(cloudRefresh, 15000); }
       });
     });
   }
@@ -746,13 +820,18 @@
   // ===== 开屏检测 =====
   // 板子上那行字要用强光才看得见，所以进这个空间前先答一次。
   var GATE_KEY = "couple-gate-v1";
-  var GATE_ANSWER = "我喜欢你嘻嘻";
+  var WHO_KEY = "couple-who-v1";
   var gateTries = 0;
   var gateEl = document.getElementById("gate");
   var gateCard = document.getElementById("gateCard");
   var gateInput = document.getElementById("gateInput");
   var gateMsg = document.getElementById("gateMsg");
   var gateBtn = document.getElementById("gateGo");
+  // 两把钥匙：同一句话，进门的人不同
+  var KEYS = [
+    { ans: "我喜欢你嘻嘻", who: "她" },
+    { ans: "喜欢猫猫", who: "我" }
+  ];
 
   function gateNorm(s) {
     return String(s == null ? "" : s)
@@ -763,9 +842,13 @@
     document.body.classList.add("gate-on");
     setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 300);
   }
-  function gateOpen() {
-    try { localStorage.setItem(GATE_KEY, "1"); } catch (e) {}
-    gateMsg.textContent = "对上了。";
+  function gateOpen(who) {
+    try {
+      localStorage.setItem(GATE_KEY, "1");
+      localStorage.setItem(WHO_KEY, who);
+    } catch (e) {}
+    gateMsg.textContent = who === "我" ? "对上了。是你呀。" : "对上了。";
+    setWho(who);
     document.body.classList.add("gate-lit");
     setTimeout(function () { document.body.classList.add("gate-done"); }, 700);
     setTimeout(function () {
@@ -782,15 +865,14 @@
     gateCard.classList.add("bad");
     try { gateInput.select(); } catch (e) {}
   }
-  // 板上强光显的字：完整是「我喜欢你嘻嘻」六个字，
-  // 万一板子只刻了「我喜欢你」四个字，也不至于把她挡在门外。
-  var GATE_OK = [GATE_ANSWER, "我喜欢你"];
   gateBtn.addEventListener("click", function () {
     var v = gateNorm(gateInput.value);
-    var hit = false;
-    for (var i = 0; i < GATE_OK.length; i++) if (v === gateNorm(GATE_OK[i])) hit = true;
-    if (hit) gateOpen();
-    else gateFail();
+    for (var i = 0; i < KEYS.length; i++) {
+      if (v === gateNorm(KEYS[i].ans)) { gateOpen(KEYS[i].who); return; }
+    }
+    // 板子上只刻了「我喜欢你」四个字的话，也不至于把人挡在门外
+    if (v === gateNorm("我喜欢你")) { gateOpen("她"); return; }
+    gateFail();
   });
   gateInput.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); gateBtn.click(); }
@@ -799,6 +881,7 @@
     var forced = /[?&]gate(=|&|$)/.test(location.search + location.hash);
     var passed = false;
     try { passed = localStorage.getItem(GATE_KEY) === "1"; } catch (e) {}
+    setWho(who);
     if (!passed || forced) gateShow();
   })();
 
