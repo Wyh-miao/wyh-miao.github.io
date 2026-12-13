@@ -159,6 +159,38 @@
   }
   nav button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
   nav button.on { color: var(--accent); }
+  /* ---- 开屏检测：对着光才看得见 ---- */
+  .gate { position: fixed; inset: 0; z-index: 60; display: none; overflow-y: auto;
+    background: var(--bg); align-items: center; justify-content: center; padding: 24px; }
+  body.gate-on .gate { display: flex; }
+  .gate-card {
+    position: relative; width: 100%; max-width: 330px; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 24px 20px 20px;
+  }
+  .gate-card .silk { font-size: 10px; color: var(--faint); letter-spacing: .08em; }
+  .gate-card h2 { margin: 16px 0 3px; font-size: 17px; font-weight: 500; line-height: 1.7; }
+  .gate-card .hint { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .gate-card input { text-align: center; font-size: 16px; letter-spacing: .1em; }
+  .gate-card .btn { width: 100%; margin-top: 10px; }
+  .gate-msg { min-height: 34px; margin-top: 12px; font-size: 12px; color: var(--muted);
+    text-align: center; line-height: 1.7; }
+  .gate-card.bad { animation: gateshake .4s ease; }
+  @keyframes gateshake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); } 80% { transform: translateX(2px); }
+  }
+  .gate-light { position: absolute; inset: -50% -20%; pointer-events: none; opacity: 0;
+    background: linear-gradient(100deg, transparent 40%, rgba(255,243,211,.9) 50%, transparent 60%); }
+  body.gate-lit .gate-light { opacity: 1; animation: gatesweep 1.15s ease-in-out forwards; }
+  @keyframes gatesweep { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+  body.gate-done .gate { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    .gate-card.bad { animation: none; }
+    body.gate-lit .gate-light { animation: none; opacity: 0; }
+  }
+
   .mask {
     position: absolute; inset: 0; z-index: 20; display: none;
     background: rgba(0,0,0,.9); align-items: center; justify-content: center; padding: 24px;
@@ -192,6 +224,7 @@
           <span>纪念日 <b id="cAnns" style="color:var(--accent)">0</b></span>
           <span>回忆 <b id="cMemos" style="color:var(--warm)">0</b></span>
         </div>
+        <div class="tip" id="cloudState" style="margin-top:9px">正在连接云端……</div>
       </div>
     </section>
 
@@ -277,6 +310,19 @@
   </div>
 </div>
 
+<div class="gate" id="gate">
+  <div class="gate-card" id="gateCard">
+    <div class="gate-light"></div>
+    <div class="silk">PCB · 2026.11.12</div>
+    <h2>将卡面对着光，<br>看到的字是？</h2>
+    <div class="hint">（6 words）</div>
+    <input type="text" id="gateInput" placeholder="输入你看到的字" autocomplete="off"
+      autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <button class="btn" id="gateGo">确认</button>
+    <div class="gate-msg" id="gateMsg"></div>
+  </div>
+</div>
+
 <script>
 (function () {
   "use strict";
@@ -286,47 +332,96 @@
   var who = "我", repeat = true, pendingMemoImage = null;
 
   // ===== 数据层 =====
-  // 想让两个人真正共享数据：在腾讯云 CloudBase 建好环境后，把环境 ID 填进 CLOUD_ENV，
-  // 再建 4 个集合 notes / photos / anns / memos（权限设为所有用户可读写）。
-  // 不填 CLOUD_ENV 就一直是本地单机版，逻辑完全一样。
-  var CLOUD_ENV = "";
-  var CLOUD_SETS = { notes: "notes", photos: "photos", anns: "anns", memos: "memos" };
-  var cloudApp = null, cloudOK = false;
+  // 云端：腾讯云 CloudBase（PG 模式），一张表 space_items 装下所有内容。
+  // 需要先在控制台执行一次建表 + 授权 SQL，再把环境 ID 和 Publishable Key 填进下面两行。
+  // 两个都填上才是「两个人的空间」；没填就退回本地单机版，逻辑完全一样。
+  var CLOUD_ENV = "developed-koi-d6gwb31hp9283399a";
+  var CLOUD_KEY = "eyJhbGciOiJSUzI1NiIsImtpZCI6IjZlY2ExYjA2LTcwOWEtNDQ2My04YzUxLWI5MzUzOTVhYTg3NSJ9.eyJpc3MiOiJodHRwczovL2RldmVsb3BlZC1rb2ktZDZnd2IzMWhwOTI4MzM5OWEuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6ImRldmVsb3BlZC1rb2ktZDZnd2IzMWhwOTI4MzM5OWEiLCJleHAiOjQxMDA4Mzc3MDMsImlhdCI6MTc5NzE1NDUwMywibm9uY2UiOiJReDczYllhbVJoR1pJWG04cEd3b0d3IiwiYXRfaGFzaCI6IlF4NzNiWWFtUmhHWklYbThwR3dvR3ciLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoiZGV2ZWxvcGVkLWtvaS1kNmd3YjMxaHA5MjgzMzk5YSIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.rUupSl-2A4KkFXdP4sOSkOQyp0douaPYB54LGbAqRKXRcn2cd7yl6rcdzb73VZL8rLaEJr-HhYJzIoxj6TQDfS2b1llLdl5xvB3g_lPtdDeEC_erIjMrCrhJmYIyMFrvTRx4Euhg3wQlkb7E59QyLaz_ZfjfMgPI9ioZY-q-WduXuTCY-lNb9sIB5UlOmlrbxHihI8FZf_tnDtzaHXLsxeKbdBVdYaZ3gHqC2I8bCz9du5VX8bZwvF7Va8K9wZcMUb0FwCSkIKZf7vGolgwuZov4Mzq3MsCCuxvSSmy11YEUm8H0K3r8AS1I-PjLg38iLxk-TowDvO8rRPfpFTnetQ";              // Publishable Key：控制台 → 环境管理 → 环境配置 → API Key
+  var CLOUD_TABLE = "space_items";
+  var cloudApp = null, cloudDB = null, cloudOK = false, cloudErr = "", authTried = false;
 
   function loadSdk(cb) {
     if (!CLOUD_ENV) return cb(false);
     if (typeof cloudbase !== "undefined") return cb(true);
     var sc = document.createElement("script");
-    sc.src = "https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.5.0/cloudbase.full.js";
+    sc.src = "https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js";
     sc.onload = function () { cb(true); };
     sc.onerror = function () { cb(false); };
     document.head.appendChild(sc);
   }
   function initCloud() {
     if (!CLOUD_ENV || typeof cloudbase === "undefined") return false;
-    try { cloudApp = cloudbase.init({ env: CLOUD_ENV }); cloudOK = true; }
-    catch (e) { cloudOK = false; }
+    try {
+      var opt = { env: CLOUD_ENV, region: "ap-shanghai" };
+      if (CLOUD_KEY) opt.accessKey = CLOUD_KEY;
+      cloudApp = cloudbase.init(opt);
+      cloudDB = cloudApp.rdb ? cloudApp.rdb() : null;
+      cloudOK = !!cloudDB;
+      if (!cloudOK) cloudErr = "这个 SDK 里没有 rdb()，换个环境试试";
+    } catch (e) { cloudOK = false; cloudErr = e.message || "初始化失败"; }
     return cloudOK;
+  }
+  function setCloudState(txt, bad) {
+    var el = document.getElementById("cloudState");
+    if (!el) return;
+    el.textContent = txt;
+    el.style.color = bad ? "var(--accent)" : "var(--faint)";
   }
   function saveLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(DB)); }
     catch (e) { alert("本地空间存不下了，接上云之后就没有这个限制了。"); }
   }
 
+  async function rdbRun(fn) {
+    var res = await fn(cloudDB);
+    if (res && res.error) {
+      var e = res.error;
+      throw new Error(e.message || e.code || e.detail || String(e));
+    }
+    return res;
+  }
+  async function withAuth(fn) {
+    try { return await rdbRun(fn); }
+    catch (err) {
+      if (!authTried) {
+        authTried = true;
+        try {
+          var a = (typeof cloudApp.auth === "function") ? cloudApp.auth() : cloudApp.auth;
+          if (a && a.signInAnonymously) await a.signInAnonymously();
+        } catch (e2) {}
+        try { return await rdbRun(fn); } catch (e3) { throw e3; }
+      }
+      throw err;
+    }
+  }
+  function rowsToData(rows) {
+    var out = { notes: [], photos: [], anns: [], memos: [] };
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i] || {}, p = r.payload || {};
+      if (!p.id) p.id = r.id;
+      if (r.kind === "room") { if (p.start) out.start = p.start; continue; }
+      if (out[r.kind]) out[r.kind].push(p);
+    }
+    ["notes", "photos", "anns", "memos"].forEach(function (k) {
+      out[k].sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    });
+    return out;
+  }
+
   var Store = {
     async loadAll() {
       if (cloudOK) {
         try {
-          var db = cloudApp.database();
-          var out = {};
-          for (var k in CLOUD_SETS) {
-            var res = await db.collection(CLOUD_SETS[k]).get();
-            out[k] = res.data || [];
-          }
-          var room = await db.collection("room").doc("room").get();
-          if (room && room.data && room.data.start) out.start = room.data.start;
+          var res = await withAuth(function (db) { return db.from(CLOUD_TABLE).select(); });
+          var out = rowsToData(res.data || []);
+          setCloudState("云端已连接 · 两个人共用这一份", false);
           return out;
-        } catch (e) {}
+        } catch (e) {
+          cloudErr = (e && e.message) || "读取失败";
+          setCloudState("云端没连上：" + cloudErr, true);
+        }
+      } else {
+        setCloudState(CLOUD_ENV ? "云端没连上：" + (cloudErr || "未知原因") : "云端未配置（本地单机版）", true);
       }
       try {
         var raw = localStorage.getItem(KEY);
@@ -341,19 +436,58 @@
     async put(kind, item) {
       saveLocal();
       if (!cloudOK) return;
-      try { await cloudApp.database().collection(CLOUD_SETS[kind]).doc(item.id).set(item); } catch (e) {}
+      try {
+        await withAuth(function (db) {
+          return db.from(CLOUD_TABLE).upsert({ id: item.id, kind: kind, payload: item }, { onConflict: "id" });
+        });
+        setCloudState("云端已连接 · 刚写进去的", false);
+      } catch (e) {
+        cloudErr = (e && e.message) || "写入失败";
+        setCloudState("云端写入失败：" + cloudErr, true);
+      }
     },
     async del(kind, id) {
       saveLocal();
       if (!cloudOK) return;
-      try { await cloudApp.database().collection(CLOUD_SETS[kind]).doc(id).remove(); } catch (e) {}
+      try {
+        await withAuth(function (db) { return db.from(CLOUD_TABLE).delete().eq("id", id); });
+      } catch (e) {
+        cloudErr = (e && e.message) || "删除失败";
+        setCloudState("云端删除失败：" + cloudErr, true);
+      }
     },
     async putStart(v) {
       saveLocal();
       if (!cloudOK) return;
-      try { await cloudApp.database().collection("room").doc("room").set({ id: "room", start: v }); } catch (e) {}
+      try {
+        await withAuth(function (db) {
+          return db.from(CLOUD_TABLE).upsert({ id: "room", kind: "room", payload: { start: v } }, { onConflict: "id" });
+        });
+      } catch (e) {
+        cloudErr = (e && e.message) || "写入失败";
+        setCloudState("云端写入失败：" + cloudErr, true);
+      }
     }
   };
+
+  async function cloudRefresh() {
+    if (!cloudOK) return false;
+    try {
+      var res = await withAuth(function (db) { return db.from(CLOUD_TABLE).select(); });
+      var out = rowsToData(res.data || []);
+      var changed = false;
+      ["notes", "photos", "anns", "memos"].forEach(function (k) {
+        if (JSON.stringify(out[k]) !== JSON.stringify(DB[k])) changed = true;
+      });
+      if (out.start && out.start !== DB.start) changed = true;
+      if (changed) {
+        DB.notes = out.notes; DB.photos = out.photos; DB.anns = out.anns; DB.memos = out.memos;
+        if (out.start) DB.start = out.start;
+        renderAll();
+      }
+      return true;
+    } catch (e) { return false; }
+  }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -453,6 +587,7 @@
       Store.loadAll().then(function (data) {
         for (var k in data) if (data[k] !== undefined && data[k] !== null) DB[k] = data[k];
         renderAll();
+        if (cloudOK) setInterval(cloudRefresh, 15000);
       });
     });
   }
@@ -608,6 +743,65 @@
     legacyMask.classList.remove("on");
     legacyFrame.src = "about:blank";
   });
+  // ===== 开屏检测 =====
+  // 板子上那行字要用强光才看得见，所以进这个空间前先答一次。
+  var GATE_KEY = "couple-gate-v1";
+  var GATE_ANSWER = "我喜欢你嘻嘻";
+  var gateTries = 0;
+  var gateEl = document.getElementById("gate");
+  var gateCard = document.getElementById("gateCard");
+  var gateInput = document.getElementById("gateInput");
+  var gateMsg = document.getElementById("gateMsg");
+  var gateBtn = document.getElementById("gateGo");
+
+  function gateNorm(s) {
+    return String(s == null ? "" : s)
+      .replace(/[\s\u3000]/g, "")
+      .replace(/[~\uff5e!\uff01。\uff0e\.\u3001?\uff1f,\uff0c;\uff1b:\uff1a'\u201c\u201d\u2018\u2019\u300c\u300d\u300e\u300f\-_]/g, "");
+  }
+  function gateShow() {
+    document.body.classList.add("gate-on");
+    setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 300);
+  }
+  function gateOpen() {
+    try { localStorage.setItem(GATE_KEY, "1"); } catch (e) {}
+    gateMsg.textContent = "对上了。";
+    document.body.classList.add("gate-lit");
+    setTimeout(function () { document.body.classList.add("gate-done"); }, 700);
+    setTimeout(function () {
+      document.body.classList.remove("gate-on", "gate-lit", "gate-done");
+    }, 1400);
+  }
+  function gateFail() {
+    gateTries++;
+    gateMsg.textContent = gateTries === 1 ? "光再对一点……"
+      : gateTries === 2 ? "一共六个字，别漏了末尾"
+      : "提示：正面留白的地方，用强光看";
+    gateCard.classList.remove("bad");
+    void gateCard.offsetWidth;
+    gateCard.classList.add("bad");
+    try { gateInput.select(); } catch (e) {}
+  }
+  // 板上强光显的字：完整是「我喜欢你嘻嘻」六个字，
+  // 万一板子只刻了「我喜欢你」四个字，也不至于把她挡在门外。
+  var GATE_OK = [GATE_ANSWER, "我喜欢你"];
+  gateBtn.addEventListener("click", function () {
+    var v = gateNorm(gateInput.value);
+    var hit = false;
+    for (var i = 0; i < GATE_OK.length; i++) if (v === gateNorm(GATE_OK[i])) hit = true;
+    if (hit) gateOpen();
+    else gateFail();
+  });
+  gateInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); gateBtn.click(); }
+  });
+  (function gateBoot() {
+    var forced = /[?&]gate(=|&|$)/.test(location.search + location.hash);
+    var passed = false;
+    try { passed = localStorage.getItem(GATE_KEY) === "1"; } catch (e) {}
+    if (!passed || forced) gateShow();
+  })();
+
   boot();
   setInterval(tick, 1000);
 })();
